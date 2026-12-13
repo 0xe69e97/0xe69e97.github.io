@@ -5,7 +5,7 @@ description: "无论从 100 美元还是 100 万美元起步，用一年一次�
 date: 2026-12-13
 category: "投资理财"
 tags: ["投资理财", "复利", "财富日", "操作手册", "译文"]
-featured: true
+featured: false
 coverImage: "/images/posts/master-the-game-of-money/00-cover.png"
 readingTime: "30 分钟阅读"
 wordCount: 14930
