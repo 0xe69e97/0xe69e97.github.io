@@ -40,13 +40,15 @@
       class="relative z-10 block h-full w-full opacity-0 transition-opacity duration-300"
     ></canvas>
 
-    <!-- Subtle floating mood capsule (appears gently on hover / tap) -->
-    <span
-      id="capy-mood-pill"
-      class="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold shadow-sm backdrop-blur-md opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0"
-      style="background: rgba(255, 255, 255, 0.84); color: #24354A;"
-    >
-      池塘慢读中…
+    <!-- Subtle floating mood capsule (always flex-centered; appears gently on hover / tap) -->
+    <span class="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
+      <span
+        id="capy-mood-pill"
+        class="whitespace-nowrap rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold shadow-sm backdrop-blur-md opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0"
+        style="background: rgba(255, 255, 255, 0.84); color: #24354A;"
+      >
+        池塘慢读中…
+      </span>
     </span>
   </button>
 </div>
@@ -61,7 +63,7 @@
   }
   #capy-mood-pill[data-visible="true"] {
     opacity: 1;
-    transform: translate(-50%, 0);
+    translate: 0 0;
   }
 </style>
 
