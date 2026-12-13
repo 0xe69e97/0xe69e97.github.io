@@ -13,7 +13,26 @@ import {
 const posts = await getSortedPosts();
 const featuredPost = getFeaturedPost(posts);
 const categories = Array.from(new Set(posts.map((p) => p.data.category)));
-const popularPosts = posts.slice(0, 5);
+
+const INITIAL_VISIBLE = 8;
+const remainingInitialCount = Math.max(0, posts.length - INITIAL_VISIBLE);
+
+const PREFERRED_POPULAR_SLUGS = [
+  'master-the-game-of-money',
+  'codex-agents',
+  'spec-driven-development',
+  'vite-deep-dive',
+  'vultr-vps-shadowsocks',
+];
+const postBySlug = new Map(posts.map((p) => [p.id, p]));
+const curatedPopular = PREFERRED_POPULAR_SLUGS
+  .map((slug) => postBySlug.get(slug))
+  .filter((p): p is (typeof posts)[number] => Boolean(p));
+const curatedIds = new Set(curatedPopular.map((p) => p.id));
+const popularPosts = [
+  ...curatedPopular,
+  ...posts.filter((p) => !curatedIds.has(p.id)),
+].slice(0, 5);
 ---
 
 <BaseLayout
@@ -183,11 +202,12 @@ const popularPosts = posts.slice(0, 5);
         </div>
 
         <div id="article-feed" class="divide-y" style="--tw-divide-opacity: 1; border-color: var(--border-subtle);">
-          {posts.map((post) => (
+          {posts.map((post, idx) => (
             <article
               data-post-card
+              data-post-index={idx}
               data-category={post.data.category}
-              class="group py-7 first:pt-1 transition-opacity duration-200"
+              class={`group py-7 first:pt-1 transition-opacity duration-200 ${idx >= INITIAL_VISIBLE ? 'hidden' : ''}`}
               style="border-color: var(--border-subtle);"
             >
               <div class="flex flex-wrap items-center gap-2.5 text-xs mb-2.5">
@@ -267,7 +287,19 @@ const popularPosts = posts.slice(0, 5);
           该分类下暂无文章。
         </div>
 
-        <div class="mt-8 pt-2">
+        <div class="mt-8 pt-2 flex flex-wrap items-center gap-3">
+          {remainingInitialCount > 0 && (
+            <button
+              type="button"
+              id="load-more-posts-btn"
+              data-remaining={remainingInitialCount}
+              class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all hover:border-[var(--accent-indigo)] cursor-pointer"
+              style="background-color: var(--bg-ice); color: var(--text-ice); border: 1px solid transparent;"
+            >
+              <span>浏览更多文章（还有 {remainingInitialCount} 篇）</span>
+              <span aria-hidden="true">⌄</span>
+            </button>
+          )}
           <a
             href="/archive/"
             class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors"
@@ -403,15 +435,27 @@ const popularPosts = posts.slice(0, 5);
   const indicatorName = document.getElementById('active-filter-name');
   const clearBtn = document.getElementById('clear-category-filter');
   const emptyState = document.getElementById('empty-filter-state');
+  const loadMoreBtn = document.getElementById('load-more-posts-btn') as HTMLButtonElement | null;
+
+  const INITIAL_VISIBLE = 8;
+  let expandedAll = false;
 
   function applyCategoryFilter(category: string, scroll = false) {
     let visibleCount = 0;
 
-    cards.forEach((card) => {
-      const match = category === 'ALL' || card.dataset.category === category;
-      card.classList.toggle('hidden', !match);
-      if (match) visibleCount += 1;
+    cards.forEach((card, idx) => {
+      const catMatch = category === 'ALL' || card.dataset.category === category;
+      const withinLimit = category !== 'ALL' || expandedAll || idx < INITIAL_VISIBLE;
+      const show = catMatch && withinLimit;
+      card.classList.toggle('hidden', !show);
+      if (show) visibleCount += 1;
     });
+
+    if (loadMoreBtn) {
+      const shouldShowMore = category === 'ALL' && !expandedAll && cards.length > INITIAL_VISIBLE;
+      loadMoreBtn.classList.toggle('hidden', !shouldShowMore);
+      loadMoreBtn.classList.toggle('inline-flex', shouldShowMore);
+    }
 
     pillButtons.forEach((btn) => {
       const active = btn.dataset.filterCat === category;
@@ -445,6 +489,12 @@ const popularPosts = posts.slice(0, 5);
       document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
+
+  loadMoreBtn?.addEventListener('click', () => {
+    playClick();
+    expandedAll = true;
+    applyCategoryFilter('ALL');
+  });
 
   pillButtons.forEach((btn) => {
     btn.addEventListener('click', () => {

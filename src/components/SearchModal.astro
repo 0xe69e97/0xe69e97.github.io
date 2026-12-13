@@ -11,7 +11,7 @@ const serialized = JSON.stringify(posts);
 
 <div
   id="search-modal"
-  class="fixed inset-0 z-50 hidden items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]"
+  class="fixed inset-0 z-50 hidden items-start justify-center px-3 sm:px-4 pt-[8vh] sm:pt-[14vh] safe-top safe-bottom"
   role="dialog"
   aria-modal="true"
   aria-labelledby="search-modal-label"
@@ -56,7 +56,7 @@ const serialized = JSON.stringify(posts);
 
     <div
       id="search-results"
-      class="max-h-[56vh] overflow-y-auto p-2"
+      class="max-h-[58dvh] sm:max-h-[56vh] overflow-y-auto overscroll-contain p-2 space-y-0.5"
       role="listbox"
       aria-label="搜索结果"
     ></div>

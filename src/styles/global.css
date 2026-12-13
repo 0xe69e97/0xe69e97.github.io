@@ -552,6 +552,91 @@ body {
   margin-bottom: 0;
 }
 
+/* Collapsible Details Callout (.callout-details / details) */
+.prose-article details,
+.prose-article details.callout-details {
+  margin: 1.75em 0;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.prose-article details[open],
+.prose-article details.callout-details[open] {
+  border-color: var(--callout-quote-border);
+  box-shadow: var(--shadow-soft);
+}
+
+.prose-article details > summary,
+.prose-article details.callout-details > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background-color: var(--bg-ice-soft);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.prose-article details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prose-article details > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+  border-right: 2.2px solid var(--accent-indigo);
+  border-bottom: 2.2px solid var(--accent-indigo);
+  transform: rotate(-45deg);
+  transition: transform 0.2s ease;
+  margin-left: 0.15rem;
+}
+
+.prose-article details[open] > summary::before {
+  transform: rotate(45deg);
+  margin-top: -0.2rem;
+}
+
+.prose-article details > summary:hover {
+  background-color: var(--bg-ice);
+  color: var(--accent-indigo);
+}
+
+.prose-article details[open] > summary {
+  color: var(--accent-indigo);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.prose-article details > :not(summary) {
+  margin-left: 1.25rem;
+  margin-right: 1.25rem;
+}
+
+.prose-article details > :nth-child(2) {
+  margin-top: 1rem;
+}
+
+.prose-article details > :last-child {
+  margin-bottom: 1.15rem;
+}
+
+.prose-article details .code-block-wrapper {
+  margin-left: 1.25rem;
+  margin-right: 1.25rem;
+}
+
 /* Images & click-to-zoom styling */
 .prose-article img {
   display: block;

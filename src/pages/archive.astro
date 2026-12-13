@@ -14,6 +14,8 @@ posts.forEach((p) => {
   });
 });
 const allTags = Array.from(tagCountMap.entries()).sort((a, b) => b[1] - a[1]);
+const INITIAL_TAGS_VISIBLE = 12;
+const hasExtraTags = allTags.length > INITIAL_TAGS_VISIBLE;
 
 // Group posts by year
 const yearGroupsMap = new Map<number, typeof posts>();
@@ -73,16 +75,27 @@ const yearGroups = Array.from(yearGroupsMap.entries()).sort((a, b) => b[0] - a[0
           >
             全部 ({posts.length})
           </button>
-          {allTags.map(([tag, count]) => (
+          {allTags.map(([tag, count], idx) => (
             <button
               type="button"
               data-tag={tag}
+              data-extra-tag={idx >= INITIAL_TAGS_VISIBLE ? 'true' : undefined}
               data-active="false"
-              class="pill-ice cursor-pointer"
+              class={`pill-ice cursor-pointer ${idx >= INITIAL_TAGS_VISIBLE ? 'hidden' : ''}`}
             >
               #{tag} ({count})
             </button>
           ))}
+          {hasExtraTags && (
+            <button
+              type="button"
+              id="archive-expand-tags"
+              class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer"
+              style="background-color: var(--bg-surface); color: var(--accent-indigo); border: 1px dashed var(--border-strong);"
+            >
+              展开全部标签 (+{allTags.length - INITIAL_TAGS_VISIBLE})
+            </button>
+          )}
         </div>
       </section>
     )}
@@ -164,13 +177,29 @@ const yearGroups = Array.from(yearGroupsMap.entries()).sort((a, b) => b[0] - a[0
   import { playClick } from '../scripts/sound';
 
   const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#archive-tag-pills [data-tag]'));
+  const extraTagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#archive-tag-pills [data-extra-tag="true"]'));
+  const expandTagsBtn = document.getElementById('archive-expand-tags');
   const inlineTagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-inline-tag]'));
   const resetBtn = document.getElementById('archive-reset-tag');
   const yearGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-year-group]'));
 
+  function expandAllTags() {
+    extraTagButtons.forEach((btn) => btn.classList.remove('hidden'));
+    expandTagsBtn?.classList.add('hidden');
+  }
+
+  expandTagsBtn?.addEventListener('click', () => {
+    playClick();
+    expandAllTags();
+  });
+
   function applyTag(tag: string) {
     tagButtons.forEach((btn) => {
-      btn.setAttribute('data-active', String(btn.dataset.tag === tag));
+      const match = btn.dataset.tag === tag;
+      btn.setAttribute('data-active', String(match));
+      if (match && btn.dataset.extraTag === 'true') {
+        expandAllTags();
+      }
     });
     resetBtn?.classList.toggle('hidden', tag === 'ALL');
 
