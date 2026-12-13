@@ -1,0 +1,219 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RainbowArcs from '../components/RainbowArcs.astro';
+import { getSortedPosts, formatDateDots } from '../utils/posts';
+
+const posts = await getSortedPosts();
+const totalWords = posts.reduce((acc, p) => acc + (p.data.wordCount ?? 0), 0);
+
+// Collect unique tags sorted by frequency
+const tagCountMap = new Map<string, number>();
+posts.forEach((p) => {
+  (p.data.tags ?? []).forEach((t) => {
+    tagCountMap.set(t, (tagCountMap.get(t) ?? 0) + 1);
+  });
+});
+const allTags = Array.from(tagCountMap.entries()).sort((a, b) => b[1] - a[1]);
+
+// Group posts by year
+const yearGroupsMap = new Map<number, typeof posts>();
+posts.forEach((p) => {
+  const year = p.data.date.getFullYear();
+  const list = yearGroupsMap.get(year) ?? [];
+  list.push(p);
+  yearGroupsMap.set(year, list);
+});
+const yearGroups = Array.from(yearGroupsMap.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout
+  title="时间归档 · 离殊的书房"
+  description="按年份与标签浏览离殊的书房全部长文、投资思考与技术手记。"
+  activeNav="archive"
+>
+  <!-- Compact Sky Header -->
+  <section class="reader-hero-bg relative overflow-hidden py-10 sm:py-14">
+    <RainbowArcs class="absolute -top-4 -right-10 sm:right-6 w-[180px] sm:w-[220px] opacity-85" />
+    <div class="relative z-10 mx-auto max-w-[920px] px-4 sm:px-6 lg:px-8">
+      <div class="eyebrow-magenta">时间归档 · ARCHIVE</div>
+      <h1 class="mt-2.5 text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: var(--text-primary);">
+        书房编年与索引
+      </h1>
+      <p class="mt-3 max-w-xl text-sm sm:text-base leading-relaxed" style="color: var(--text-secondary);">
+        累计收录 <strong style="color: var(--text-primary);">{posts.length}</strong> 篇长文与手记
+        {totalWords > 0 && (
+          <>，约 <strong style="color: var(--text-primary);">{totalWords.toLocaleString('zh-CN')}</strong> 字</>
+        )}
+        。支持按标签即时筛选。
+      </p>
+    </div>
+  </section>
+
+  <main class="mx-auto max-w-[920px] px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
+    <!-- Tag Filter Bar -->
+    {allTags.length > 0 && (
+      <section aria-label="标签筛选" class="mb-10">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="eyebrow-magenta">标签索引 · TAGS</h2>
+          <button
+            type="button"
+            id="archive-reset-tag"
+            class="hidden text-xs font-bold hover:underline cursor-pointer"
+            style="color: var(--accent-indigo);"
+          >
+            清除筛选
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2" id="archive-tag-pills">
+          <button
+            type="button"
+            data-tag="ALL"
+            data-active="true"
+            class="pill-ice cursor-pointer"
+          >
+            全部 ({posts.length})
+          </button>
+          {allTags.map(([tag, count]) => (
+            <button
+              type="button"
+              data-tag={tag}
+              data-active="false"
+              class="pill-ice cursor-pointer"
+            >
+              #{tag} ({count})
+            </button>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Year Timeline -->
+    <div class="space-y-10" id="archive-timeline">
+      {yearGroups.map(([year, yearPosts]) => (
+        <section data-year-group class="relative">
+          <div class="flex items-baseline gap-3 mb-4 pb-2" style="border-bottom: 1px solid var(--border-subtle);">
+            <h2 class="text-2xl font-extrabold font-mono tracking-tight" style="color: var(--accent-indigo);">
+              {year}
+            </h2>
+            <span class="text-xs font-semibold" style="color: var(--text-muted);" data-year-count>
+              {yearPosts.length} 篇
+            </span>
+          </div>
+
+          <ul class="space-y-3">
+            {yearPosts.map((post) => (
+              <li
+                data-archive-item
+                data-tags={(post.data.tags ?? []).join(',')}
+                class="card-surface group p-4 sm:p-5 transition-all hover:border-[var(--accent-indigo)]"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
+                  <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="pill-ice !py-0.5 !px-2.5 !text-[11px]">{post.data.category}</span>
+                    <time
+                      datetime={post.data.date.toISOString()}
+                      class="font-mono"
+                      style="color: var(--text-muted);"
+                    >
+                      {formatDateDots(post.data.date)}
+                    </time>
+                    <span style="color: var(--text-muted);">· {post.data.readingTime}</span>
+                  </div>
+                  {post.data.tags && post.data.tags.length > 0 && (
+                    <div class="flex flex-wrap gap-1.5">
+                      {post.data.tags.map((t) => (
+                        <button
+                          type="button"
+                          data-inline-tag={t}
+                          class="rounded-full px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+                          style="background-color: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border-subtle);"
+                        >
+                          #{t}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <a
+                  href={`/posts/${post.id}/`}
+                  class="block text-base sm:text-lg font-bold leading-snug group-hover:text-[var(--accent-indigo)] transition-colors"
+                  style="color: var(--text-primary);"
+                >
+                  {post.data.title}
+                </a>
+                <p class="mt-1.5 text-sm leading-relaxed line-clamp-2" style="color: var(--text-secondary);">
+                  {post.data.description}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+
+    {posts.length === 0 && (
+      <div class="card-surface p-10 text-center text-sm" style="color: var(--text-muted);">
+        尚无已归档的文章。
+      </div>
+    )}
+  </main>
+</BaseLayout>
+
+<script>
+  import { playClick } from '../scripts/sound';
+
+  const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#archive-tag-pills [data-tag]'));
+  const inlineTagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-inline-tag]'));
+  const resetBtn = document.getElementById('archive-reset-tag');
+  const yearGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-year-group]'));
+
+  function applyTag(tag: string) {
+    tagButtons.forEach((btn) => {
+      btn.setAttribute('data-active', String(btn.dataset.tag === tag));
+    });
+    resetBtn?.classList.toggle('hidden', tag === 'ALL');
+
+    yearGroups.forEach((group) => {
+      let visible = 0;
+      group.querySelectorAll<HTMLElement>('[data-archive-item]').forEach((item) => {
+        const tags = (item.dataset.tags || '').split(',').filter(Boolean);
+        const match = tag === 'ALL' || tags.includes(tag);
+        item.classList.toggle('hidden', !match);
+        if (match) visible += 1;
+      });
+      group.classList.toggle('hidden', visible === 0);
+      const countEl = group.querySelector('[data-year-count]');
+      if (countEl) countEl.textContent = `${visible} 篇`;
+    });
+
+    const url = new URL(window.location.href);
+    if (tag === 'ALL') url.searchParams.delete('tag');
+    else url.searchParams.set('tag', tag);
+    window.history.replaceState({}, '', url);
+  }
+
+  tagButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playClick();
+      applyTag(btn.dataset.tag || 'ALL');
+    });
+  });
+
+  inlineTagButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playClick();
+      applyTag(btn.dataset.inlineTag || 'ALL');
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    playClick();
+    applyTag('ALL');
+  });
+
+  const initialTag = new URLSearchParams(window.location.search).get('tag');
+  if (initialTag) {
+    applyTag(initialTag);
+  }
+</script>

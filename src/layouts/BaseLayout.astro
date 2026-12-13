@@ -1,0 +1,56 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import SearchModal from '../components/SearchModal.astro';
+import { getSortedPosts, serializeSearchPosts } from '../utils/posts';
+
+export interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  activeNav?: 'essays' | 'archive' | 'about';
+  skyHeader?: boolean;
+  hideNavbar?: boolean;
+  compactFooter?: boolean;
+  article?: boolean;
+  publishedTime?: Date;
+}
+
+const {
+  title,
+  description,
+  image,
+  activeNav = 'essays',
+  skyHeader = false,
+  hideNavbar = false,
+  compactFooter = false,
+  article = false,
+  publishedTime,
+} = Astro.props;
+
+const allPosts = await getSortedPosts();
+const searchPosts = serializeSearchPosts(allPosts);
+const categories = Array.from(new Set(allPosts.map((p) => p.data.category)));
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="sky">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      article={article}
+      publishedTime={publishedTime}
+    />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    {!hideNavbar && <Navbar activeNav={activeNav} skyHeader={skyHeader} />}
+    <div class="flex-1">
+      <slot />
+    </div>
+    <Footer categories={categories} compact={compactFooter} />
+    <SearchModal posts={searchPosts} />
+  </body>
+</html>

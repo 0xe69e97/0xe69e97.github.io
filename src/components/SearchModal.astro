@@ -1,0 +1,266 @@
+---
+import type { SearchablePost } from '../utils/posts';
+
+export interface Props {
+  posts: SearchablePost[];
+}
+
+const { posts } = Astro.props;
+const serialized = JSON.stringify(posts);
+---
+
+<div
+  id="search-modal"
+  class="fixed inset-0 z-50 hidden items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="search-modal-label"
+>
+  <!-- Backdrop -->
+  <div
+    data-close-search
+    class="fixed inset-0 bg-slate-950/45 backdrop-blur-sm transition-opacity"
+  ></div>
+
+  <!-- Modal Card -->
+  <div
+    class="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl shadow-2xl"
+    style="background-color: var(--bg-elevated); border: 1px solid var(--border-subtle);"
+  >
+    <label id="search-modal-label" for="search-modal-input" class="sr-only">搜索文章</label>
+    <div
+      class="flex items-center gap-3 px-4 py-3.5"
+      style="border-bottom: 1px solid var(--border-subtle);"
+    >
+      <svg class="h-5 w-5 shrink-0" style="color: var(--accent-indigo);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7.5" />
+        <path d="m20 20-3.8-3.8" />
+      </svg>
+      <input
+        id="search-modal-input"
+        type="search"
+        autocomplete="off"
+        placeholder="搜索标题、副标题、分类、标签或摘要..."
+        class="w-full bg-transparent text-[0.975rem] outline-none"
+        style="color: var(--text-primary);"
+      />
+      <button
+        type="button"
+        data-close-search
+        class="shrink-0 rounded-md px-2 py-1 text-xs font-medium cursor-pointer"
+        style="background-color: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-subtle);"
+      >
+        ESC
+      </button>
+    </div>
+
+    <div
+      id="search-results"
+      class="max-h-[56vh] overflow-y-auto p-2"
+      role="listbox"
+      aria-label="搜索结果"
+    ></div>
+
+    <div
+      class="flex items-center justify-between px-4 py-2.5 text-xs"
+      style="background-color: var(--bg-surface); border-top: 1px solid var(--border-subtle); color: var(--text-muted);"
+    >
+      <span id="search-count">输入关键词实时检索</span>
+      <span class="hidden sm:inline">↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+    </div>
+  </div>
+</div>
+
+<script id="search-index-data" type="application/json" set:html={serialized}></script>
+
+<script>
+  import { playClick, playSoftPop } from '../scripts/sound';
+
+  interface SearchItem {
+    slug: string;
+    title: string;
+    subtitle?: string;
+    description: string;
+    category: string;
+    tags: string[];
+    date: string;
+    readingTime: string;
+  }
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-modal-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results');
+  const countEl = document.getElementById('search-count');
+  const dataEl = document.getElementById('search-index-data');
+
+  let posts: SearchItem[] = [];
+  try {
+    posts = dataEl?.textContent ? JSON.parse(dataEl.textContent) : [];
+  } catch {
+    posts = [];
+  }
+
+  let activeIndex = 0;
+  let currentMatches: SearchItem[] = posts;
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderResults(query: string) {
+    if (!resultsEl || !countEl) return;
+    const q = query.trim().toLowerCase();
+
+    currentMatches = q
+      ? posts.filter((p) => {
+          const haystack = [
+            p.title,
+            p.subtitle || '',
+            p.description,
+            p.category,
+            ...(p.tags || []),
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        })
+      : posts;
+
+    activeIndex = 0;
+
+    if (currentMatches.length === 0) {
+      countEl.textContent = '未找到匹配文章';
+      resultsEl.innerHTML = `
+        <div class="px-4 py-10 text-center text-sm" style="color: var(--text-muted);">
+          没有找到与「${escapeHtml(query.trim())}」相关的文章，试试其他关键词。
+        </div>
+      `;
+      return;
+    }
+
+    countEl.textContent = q
+      ? `找到 ${currentMatches.length} 篇相关文章`
+      : `共 ${currentMatches.length} 篇文章`;
+
+    resultsEl.innerHTML = currentMatches
+      .map((item, idx) => {
+        const isActive = idx === activeIndex;
+        const tagsHtml = (item.tags || [])
+          .slice(0, 3)
+          .map(
+            (t) =>
+              `<span class="rounded-full px-2 py-0.5 text-[11px]" style="background-color: var(--bg-surface); color: var(--text-muted);">#${escapeHtml(t)}</span>`
+          )
+          .join('');
+        return `
+          <a
+            href="/posts/${encodeURIComponent(item.slug)}/"
+            data-search-idx="${idx}"
+            role="option"
+            aria-selected="${isActive}"
+            class="block rounded-xl px-3.5 py-3 transition-colors"
+            style="${
+              isActive
+                ? 'background-color: var(--bg-ice-soft); outline: 1.5px solid var(--accent-indigo);'
+                : ''
+            }"
+          >
+            <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
+              <span class="rounded-full px-2 py-0.5 font-semibold" style="background-color: var(--bg-ice); color: var(--text-ice);">${escapeHtml(item.category)}</span>
+              <span style="color: var(--text-muted);">${escapeHtml(item.date)} · ${escapeHtml(item.readingTime)}</span>
+            </div>
+            <div class="font-bold text-[0.96rem] leading-snug" style="color: var(--text-primary);">${escapeHtml(item.title)}</div>
+            <p class="mt-1 line-clamp-2 text-xs leading-relaxed" style="color: var(--text-secondary);">${escapeHtml(item.description)}</p>
+            ${tagsHtml ? `<div class="mt-2 flex flex-wrap gap-1.5">${tagsHtml}</div>` : ''}
+          </a>
+        `;
+      })
+      .join('');
+  }
+
+  function highlightActive() {
+    if (!resultsEl) return;
+    resultsEl.querySelectorAll<HTMLAnchorElement>('[data-search-idx]').forEach((el) => {
+      const idx = Number(el.dataset.searchIdx);
+      const active = idx === activeIndex;
+      el.setAttribute('aria-selected', String(active));
+      el.style.backgroundColor = active ? 'var(--bg-ice-soft)' : '';
+      el.style.outline = active ? '1.5px solid var(--accent-indigo)' : '';
+      if (active) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function openSearch() {
+    if (!modal || !input) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    renderResults(input.value);
+    requestAnimationFrame(() => input.focus());
+    playSoftPop();
+  }
+
+  function closeSearch() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-open-search]').forEach((btn) => {
+    btn.addEventListener('click', openSearch);
+  });
+
+  document.querySelectorAll('[data-close-search]').forEach((el) => {
+    el.addEventListener('click', () => {
+      playClick();
+      closeSearch();
+    });
+  });
+
+  input?.addEventListener('input', () => {
+    renderResults(input.value);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal?.classList.contains('hidden')) {
+        openSearch();
+      } else {
+        closeSearch();
+      }
+      return;
+    }
+
+    if (!modal || modal.classList.contains('hidden')) return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSearch();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (currentMatches.length > 0) {
+        activeIndex = (activeIndex + 1) % currentMatches.length;
+        highlightActive();
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (currentMatches.length > 0) {
+        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+        highlightActive();
+      }
+    } else if (e.key === 'Enter') {
+      const target = currentMatches[activeIndex];
+      if (target) {
+        e.preventDefault();
+        playClick();
+        window.location.href = `/posts/${encodeURIComponent(target.slug)}/`;
+      }
+    }
+  });
+</script>

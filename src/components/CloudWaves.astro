@@ -1,0 +1,31 @@
+---
+export interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+---
+
+<div class={`relative w-full overflow-hidden leading-none pointer-events-none select-none ${className}`} aria-hidden="true">
+  <svg
+    class="block w-full h-[54px] sm:h-[78px] md:h-[96px]"
+    viewBox="0 0 1440 120"
+    preserveAspectRatio="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <!-- Back translucent cloud layer -->
+    <path
+      d="M0,74 C160,18 330,28 510,68 C690,108 870,22 1080,46 C1240,64 1360,34 1440,52 L1440,120 L0,120 Z"
+      fill="var(--cloud-back)"
+    />
+    <!-- Middle cloud layer -->
+    <path
+      d="M0,88 C210,36 420,96 670,66 C910,36 1120,94 1440,60 L1440,120 L0,120 Z"
+      fill="var(--cloud-mid)"
+    />
+    <!-- Front crisp canvas wave -->
+    <path
+      d="M0,96 C190,62 390,108 640,86 C890,64 1130,108 1320,82 C1375,74 1415,78 1440,84 L1440,120 L0,120 Z"
+      fill="var(--cloud-front)"
+    />
+  </svg>
+</div>

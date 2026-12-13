@@ -1,0 +1,154 @@
+---
+export interface Props {
+  categories?: string[];
+  compact?: boolean;
+}
+
+const { categories = [], compact = false } = Astro.props;
+const displayCategories = categories.length > 0 ? categories : ['投资思考', '技术手记', '长文随笔'];
+---
+
+<footer class="relative mt-20 focus-hide">
+  <!-- Soft Wave Top Transition -->
+  <div class="w-full overflow-hidden leading-none pointer-events-none select-none" aria-hidden="true">
+    <svg
+      class="block w-full h-[36px] sm:h-[48px]"
+      viewBox="0 0 1440 60"
+      preserveAspectRatio="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M0,36 C280,2 560,54 880,24 C1120,2 1310,32 1440,18 L1440,60 L0,60 Z"
+        fill="var(--bg-footer)"
+      />
+    </svg>
+  </div>
+
+  <div style="background-color: var(--bg-footer);">
+    <div class="mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-8 pt-8 pb-10">
+      {!compact && (
+        <div
+          class="grid grid-cols-1 gap-10 pb-10 md:grid-cols-12"
+          style="border-bottom: 1px solid var(--border-subtle);"
+        >
+          <!-- Brand & Quick Actions -->
+          <div class="md:col-span-6">
+            <a
+              href="/"
+              class="inline-flex items-center gap-2 text-lg font-bold tracking-tight"
+              style="color: var(--accent-indigo);"
+            >
+              离殊的书房
+            </a>
+            <p class="mt-2.5 max-w-md text-sm leading-relaxed" style="color: var(--text-secondary);">
+              感谢来访离殊的书房。愿你在这里远离信息流喧嚣，读到片刻从容与长期有价值的思考。
+            </p>
+            <div class="mt-5 flex flex-wrap items-center gap-2.5">
+              <a
+                href="/rss.xml"
+                class="pill-indigo inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 11a9 9 0 0 1 9 9" />
+                  <path d="M4 4a16 16 0 0 1 16 16" />
+                  <circle cx="5" cy="19" r="1.5" fill="currentColor" />
+                </svg>
+                RSS 订阅更新
+              </a>
+              <a
+                href="https://github.com/0xe69e97"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors"
+                style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1-.02-1.96-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.97 10.97 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.82 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
+                </svg>
+                GitHub
+              </a>
+              <button
+                type="button"
+                data-back-to-top
+                class="inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
+                style="background-color: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-subtle);"
+              >
+                ↑ 回到顶部
+              </button>
+            </div>
+          </div>
+
+          <!-- Categories Column -->
+          <div class="md:col-span-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider mb-3" style="color: var(--text-primary);">
+              文章分类
+            </h3>
+            <ul class="space-y-2 text-sm">
+              {displayCategories.map((cat) => (
+                <li>
+                  <a
+                    href={`/?category=${encodeURIComponent(cat)}`}
+                    class="transition-colors hover:underline"
+                    style="color: var(--text-secondary);"
+                  >
+                    {cat}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <!-- About Column -->
+          <div class="md:col-span-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider mb-3" style="color: var(--text-primary);">
+              关于书房
+            </h3>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="/" class="transition-colors hover:underline" style="color: var(--text-secondary);">随笔首页</a>
+              </li>
+              <li>
+                <a href="/archive/" class="transition-colors hover:underline" style="color: var(--text-secondary);">时间归档</a>
+              </li>
+              <li>
+                <a href="/about/#shelf" class="transition-colors hover:underline" style="color: var(--text-secondary);">案头书单</a>
+              </li>
+              <li>
+                <a href="/about/" class="transition-colors hover:underline" style="color: var(--text-secondary);">关于离殊</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <!-- Bottom Copyright Row -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 text-xs" style="color: var(--text-muted);">
+        <p>© 2026 离殊的书房 · 静谧与趣味并存的数字书斋</p>
+        <div class="flex items-center gap-4">
+          <a href="/rss.xml" class="hover:underline transition-colors" style="color: var(--text-secondary);">RSS</a>
+          <a href="/archive/" class="hover:underline transition-colors" style="color: var(--text-secondary);">归档</a>
+          <a href="/about/" class="hover:underline transition-colors" style="color: var(--text-secondary);">关于</a>
+          <button
+            type="button"
+            data-back-to-top
+            class="hover:underline transition-colors cursor-pointer"
+            style="color: var(--text-secondary);"
+          >
+            顶部 ↑
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import { playSoftPop } from '../scripts/sound';
+
+  document.querySelectorAll('[data-back-to-top]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playSoftPop();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+</script>

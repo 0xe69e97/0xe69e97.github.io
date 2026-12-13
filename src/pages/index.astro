@@ -1,0 +1,473 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RainbowArcs from '../components/RainbowArcs.astro';
+import CloudWaves from '../components/CloudWaves.astro';
+import {
+  getSortedPosts,
+  getFeaturedPost,
+  formatDateYearMonth,
+  formatDateDots,
+  DESK_SHELF,
+} from '../utils/posts';
+
+const posts = await getSortedPosts();
+const featuredPost = getFeaturedPost(posts);
+const categories = Array.from(new Set(posts.map((p) => p.data.category)));
+const popularPosts = posts.slice(0, 5);
+---
+
+<BaseLayout
+  title="离殊的书房 · 静谧与趣味并存的数字书斋"
+  description="在数字喧嚣里重建一间安静的书房——关于投资思考、技术手记与长期主义阅读的个人空间。"
+  activeNav="essays"
+  skyHeader={true}
+>
+  <!-- Sky Hero Section -->
+  <section class="hero-sky-bg relative overflow-hidden pt-6 sm:pt-10 lg:pt-12">
+    <div class="mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-8 pb-6 sm:pb-10">
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+        <!-- Left Hero Content -->
+        <div class="lg:col-span-7 relative z-10">
+          <div
+            class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wider shadow-sm"
+            style="background-color: var(--bg-elevated); color: var(--accent-magenta);"
+          >
+            <span
+              class="h-2 w-2 rounded-full"
+              style="background-color: var(--accent-magenta);"
+            ></span>
+            <span>卷首精选 · NO. 01</span>
+          </div>
+
+          {featuredPost ? (
+            <>
+              <h1
+                class="mt-5 text-[1.95rem] sm:text-[2.55rem] lg:text-[2.85rem] font-extrabold tracking-tight leading-[1.2]"
+                style="color: var(--text-primary);"
+              >
+                <a
+                  href={`/posts/${featuredPost.id}/`}
+                  class="transition-colors hover:opacity-85"
+                >
+                  {featuredPost.data.title}
+                </a>
+              </h1>
+
+              <p
+                class="mt-4 max-w-2xl text-[0.98rem] sm:text-[1.0625rem] leading-[1.78]"
+                style="color: var(--text-secondary);"
+              >
+                {featuredPost.data.subtitle ? (
+                  <>
+                    <strong class="font-semibold" style="color: var(--text-primary);">{featuredPost.data.subtitle}：</strong>
+                    {featuredPost.data.description}
+                  </>
+                ) : (
+                  featuredPost.data.description
+                )}
+              </p>
+
+              <div
+                class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm font-medium"
+                style="color: var(--text-muted);"
+              >
+                <time datetime={featuredPost.data.date.toISOString()}>
+                  {formatDateYearMonth(featuredPost.data.date)}
+                </time>
+                <span aria-hidden="true">·</span>
+                <span>{featuredPost.data.readingTime}</span>
+                {featuredPost.data.wordCount && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>约 {featuredPost.data.wordCount.toLocaleString('zh-CN')} 字</span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span class="pill-ice !py-0.5 !px-2.5 !text-xs">
+                  {featuredPost.data.category}
+                </span>
+              </div>
+
+              <div class="mt-7 flex flex-wrap items-center gap-3">
+                <a
+                  href={`/posts/${featuredPost.id}/`}
+                  class="pill-indigo inline-flex items-center gap-2 rounded-full px-6 py-3 text-[0.9375rem] font-bold transition-all"
+                >
+                  <span>开始阅读</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <a
+                  href="#articles"
+                  class="inline-flex items-center gap-1.5 rounded-full px-5 py-3 text-sm font-semibold transition-colors"
+                  style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+                >
+                  浏览全部手记
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1
+                class="mt-5 text-[2rem] sm:text-[2.6rem] font-extrabold tracking-tight leading-[1.2]"
+                style="color: var(--text-primary);"
+              >
+                在数字喧嚣里重建一间安静的书房
+              </h1>
+              <p
+                class="mt-4 max-w-2xl text-base leading-relaxed"
+                style="color: var(--text-secondary);"
+              >
+                关于慢阅读、投资思考、技术手记与个人网站的长期主义：当信息流越来越快，我们如何为文字保留呼吸的留白。
+              </p>
+            </>
+          )}
+        </div>
+
+        <!-- Right Hero Illustration + Floating Cloud Halo + Dashed Rainbow Arcs -->
+        <div class="lg:col-span-5 flex justify-center lg:justify-end">
+          <div class="relative w-[240px] h-[240px] sm:w-[290px] sm:h-[290px] lg:w-[320px] lg:h-[320px]">
+            <!-- Dashed Rainbow Arcs emerging from top-right -->
+            <RainbowArcs class="absolute -top-6 -right-8 sm:-top-8 sm:-right-10 w-[190px] sm:w-[235px] h-auto z-0 opacity-95" />
+
+            <!-- Soft luminous cloud halo behind circular portrait -->
+            <div
+              class="absolute inset-0 rounded-full blur-2xl opacity-55 pointer-events-none"
+              style="background: radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(150,210,240,0.2) 70%, transparent 100%);"
+            ></div>
+
+            <!-- Circular framed 3D clay cloud reader illustration -->
+            <div
+              class="animate-float-slow relative z-10 h-full w-full overflow-hidden rounded-full border-4 shadow-xl"
+              style="border-color: rgba(255, 255, 255, 0.72); background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(227,240,252,0.75));"
+            >
+              <img
+                src="/images/hero-reader.png"
+                alt="云端阅读小人插画"
+                width="640"
+                height="640"
+                loading="eager"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-Layer Organic SVG Cloud Waves transitioning to canvas -->
+    <CloudWaves />
+  </section>
+
+  <!-- Main Asymmetric 2fr : 1fr Content Grid -->
+  <main id="articles" class="mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14">
+    <div class="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(270px,1fr)] lg:gap-14">
+      <!-- Left Column: Open Breathable Article Feed -->
+      <section aria-labelledby="articles-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-7">
+          <h2 id="articles-heading" class="eyebrow-magenta">
+            近期文章与手记 · ARTICLES &amp; ESSAYS
+          </h2>
+          <div id="active-filter-indicator" class="hidden items-center gap-2 text-xs">
+            <span style="color: var(--text-muted);">当前筛选：</span>
+            <span id="active-filter-name" class="pill-ice !py-0.5 !px-2.5 !text-xs"></span>
+            <button
+              type="button"
+              id="clear-category-filter"
+              class="font-semibold hover:underline cursor-pointer"
+              style="color: var(--accent-indigo);"
+            >
+              重置
+            </button>
+          </div>
+        </div>
+
+        <div id="article-feed" class="divide-y" style="--tw-divide-opacity: 1; border-color: var(--border-subtle);">
+          {posts.map((post) => (
+            <article
+              data-post-card
+              data-category={post.data.category}
+              class="group py-7 first:pt-1 transition-opacity duration-200"
+              style="border-color: var(--border-subtle);"
+            >
+              <div class="flex flex-wrap items-center gap-2.5 text-xs mb-2.5">
+                <button
+                  type="button"
+                  data-filter-cat={post.data.category}
+                  class="pill-ice !py-0.5 !px-2.5 !text-xs cursor-pointer"
+                >
+                  {post.data.category}
+                </button>
+                <span style="color: var(--text-muted);">·</span>
+                <time
+                  datetime={post.data.date.toISOString()}
+                  class="font-mono text-[0.78rem]"
+                  style="color: var(--text-muted);"
+                >
+                  {formatDateDots(post.data.date)}
+                </time>
+                <span style="color: var(--text-muted);">·</span>
+                <span style="color: var(--text-muted);">{post.data.readingTime}</span>
+              </div>
+
+              <h3
+                class="text-[1.28rem] sm:text-[1.42rem] font-bold tracking-tight leading-snug transition-colors"
+                style="color: var(--text-primary);"
+              >
+                <a
+                  href={`/posts/${post.id}/`}
+                  class="hover:underline decoration-2 underline-offset-4 group-hover:text-[var(--accent-indigo)] transition-colors"
+                >
+                  {post.data.title}
+                </a>
+              </h3>
+
+              <p
+                class="mt-2.5 text-[0.95rem] leading-[1.75] line-clamp-3"
+                style="color: var(--text-secondary);"
+              >
+                {post.data.description}
+              </p>
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <a
+                  href={`/posts/${post.id}/`}
+                  class="inline-flex items-center gap-1.5 text-sm font-bold transition-transform group-hover:translate-x-0.5"
+                  style="color: var(--accent-indigo);"
+                >
+                  <span>阅读全文</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+
+                {post.data.tags && post.data.tags.length > 0 && (
+                  <div class="flex flex-wrap gap-1.5">
+                    {post.data.tags.slice(0, 3).map((tag) => (
+                      <a
+                        href={`/archive/?tag=${encodeURIComponent(tag)}`}
+                        class="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                        style="background-color: var(--bg-surface); color: var(--text-muted);"
+                      >
+                        #{tag}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {posts.length === 0 && (
+          <div class="card-surface p-8 text-center text-sm" style="color: var(--text-muted);">
+            书房正在整理首期手记，敬请期待。
+          </div>
+        )}
+
+        <div id="empty-filter-state" class="hidden card-surface p-8 text-center text-sm" style="color: var(--text-muted);">
+          该分类下暂无文章。
+        </div>
+
+        <div class="mt-8 pt-2">
+          <a
+            href="/archive/"
+            class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors"
+            style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+          >
+            <span>浏览全部时间归档</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Categories + Popular + Desk Shelf -->
+      <aside class="space-y-10">
+        <!-- Categories -->
+        <section aria-labelledby="categories-heading">
+          <h2 id="categories-heading" class="eyebrow-magenta mb-4">
+            分类浏览 · CATEGORIES
+          </h2>
+          <div class="flex flex-wrap gap-2" id="category-pills">
+            <button
+              type="button"
+              data-filter-cat="ALL"
+              data-active="true"
+              class="pill-ice cursor-pointer"
+            >
+              全部 ({posts.length})
+            </button>
+            {categories.map((cat) => {
+              const count = posts.filter((p) => p.data.category === cat).length;
+              return (
+                <button
+                  type="button"
+                  data-filter-cat={cat}
+                  data-active="false"
+                  class="pill-ice cursor-pointer"
+                >
+                  {cat} ({count})
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <!-- Popular Picks -->
+        <section aria-labelledby="popular-heading">
+          <h2 id="popular-heading" class="eyebrow-magenta mb-4">
+            热门精选 · POPULAR
+          </h2>
+          <ul class="space-y-3">
+            {popularPosts.map((post) => (
+              <li>
+                <a
+                  href={`/posts/${post.id}/`}
+                  class="group flex items-start gap-2.5 text-[0.9375rem] font-semibold leading-snug transition-colors"
+                  style="color: var(--text-primary);"
+                >
+                  <span
+                    class="mt-0.5 shrink-0 font-bold transition-transform group-hover:translate-x-1"
+                    style="color: var(--accent-indigo);"
+                    aria-hidden="true"
+                  >
+                    →
+                  </span>
+                  <span class="group-hover:text-[var(--accent-indigo)] transition-colors">
+                    {post.data.title}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <!-- Desk Shelf Card -->
+        <section
+          aria-labelledby="shelf-heading"
+          class="card-surface p-5"
+        >
+          <h2 id="shelf-heading" class="eyebrow-magenta mb-4">
+            案头书单 · DESK SHELF
+          </h2>
+          <ul class="space-y-3.5">
+            {DESK_SHELF.map((book) => {
+              const badgeStyle =
+                book.tint === 'indigo'
+                  ? 'background-color: rgba(68,68,247,0.12); color: var(--accent-indigo);'
+                  : book.tint === 'magenta'
+                    ? 'background-color: rgba(230,0,103,0.12); color: var(--accent-magenta);'
+                    : 'background-color: var(--bg-ice); color: var(--text-ice);';
+              return (
+                <li class="flex items-start gap-3">
+                  <span
+                    class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                    style={badgeStyle}
+                    aria-hidden="true"
+                  >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                    </svg>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold leading-snug" style="color: var(--text-primary);">
+                      {book.title}
+                    </div>
+                    <div class="text-xs mt-0.5" style="color: var(--text-muted);">
+                      {book.author}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <a
+            href="/about/#shelf"
+            class="mt-5 inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
+            style="color: var(--accent-indigo);"
+          >
+            <span>查看全部书架</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </section>
+      </aside>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import { playClick } from '../scripts/sound';
+
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-post-card]'));
+  const pillButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#category-pills [data-filter-cat]'));
+  const inlineCatButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#article-feed [data-filter-cat]'));
+  const indicator = document.getElementById('active-filter-indicator');
+  const indicatorName = document.getElementById('active-filter-name');
+  const clearBtn = document.getElementById('clear-category-filter');
+  const emptyState = document.getElementById('empty-filter-state');
+
+  function applyCategoryFilter(category: string, scroll = false) {
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const match = category === 'ALL' || card.dataset.category === category;
+      card.classList.toggle('hidden', !match);
+      if (match) visibleCount += 1;
+    });
+
+    pillButtons.forEach((btn) => {
+      const active = btn.dataset.filterCat === category;
+      btn.setAttribute('data-active', String(active));
+    });
+
+    if (indicator && indicatorName) {
+      if (category === 'ALL') {
+        indicator.classList.add('hidden');
+        indicator.classList.remove('flex');
+      } else {
+        indicatorName.textContent = category;
+        indicator.classList.remove('hidden');
+        indicator.classList.add('flex');
+      }
+    }
+
+    if (emptyState) {
+      emptyState.classList.toggle('hidden', visibleCount > 0 || cards.length === 0);
+    }
+
+    const url = new URL(window.location.href);
+    if (category === 'ALL') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', category);
+    }
+    window.history.replaceState({}, '', url);
+
+    if (scroll) {
+      document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  pillButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playClick();
+      applyCategoryFilter(btn.dataset.filterCat || 'ALL');
+    });
+  });
+
+  inlineCatButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playClick();
+      applyCategoryFilter(btn.dataset.filterCat || 'ALL');
+    });
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    playClick();
+    applyCategoryFilter('ALL');
+  });
+
+  // Honor initial ?category= query param
+  const initialCat = new URLSearchParams(window.location.search).get('category');
+  if (initialCat) {
+    applyCategoryFilter(initialCat);
+  }
+</script>

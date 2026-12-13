@@ -1,0 +1,137 @@
+---
+---
+
+<div
+  id="image-lightbox"
+  class="fixed inset-0 z-[70] hidden flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-6 safe-top safe-bottom"
+  role="dialog"
+  aria-modal="true"
+  aria-label="图片放大预览"
+>
+  <div class="flex w-full max-w-5xl items-center justify-between gap-3 pb-3 text-white/90">
+    <p id="lightbox-caption" class="truncate text-xs sm:text-sm font-medium"></p>
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        id="lightbox-zoom-toggle"
+        class="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer"
+      >
+        放大查看
+      </button>
+      <button
+        type="button"
+        id="lightbox-close"
+        class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer"
+        aria-label="关闭预览"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="lightbox-stage"
+    class="relative flex flex-1 w-full max-w-6xl items-center justify-center overflow-auto rounded-xl"
+  >
+    <img
+      id="lightbox-img"
+      src=""
+      alt=""
+      class="max-h-[82vh] max-w-full rounded-xl object-contain shadow-2xl transition-transform duration-200 cursor-zoom-in"
+    />
+  </div>
+</div>
+
+<script>
+  import { playSoftPop, playClick } from '../scripts/sound';
+
+  const lightbox = document.getElementById('image-lightbox');
+  const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const lightboxCaption = document.getElementById('lightbox-caption');
+  const closeBtn = document.getElementById('lightbox-close');
+  const zoomBtn = document.getElementById('lightbox-zoom-toggle');
+  const stage = document.getElementById('lightbox-stage');
+
+  let zoomed = false;
+
+  function setZoom(next: boolean) {
+    zoomed = next;
+    if (!lightboxImg || !zoomBtn) return;
+    if (zoomed) {
+      lightboxImg.classList.remove('max-h-[82vh]', 'max-w-full', 'cursor-zoom-in');
+      lightboxImg.classList.add('w-auto', 'max-w-none', 'cursor-zoom-out');
+      lightboxImg.style.width = `${Math.max(window.innerWidth * 1.45, lightboxImg.naturalWidth || 900)}px`;
+      zoomBtn.textContent = '适应屏幕';
+    } else {
+      lightboxImg.classList.add('max-h-[82vh]', 'max-w-full', 'cursor-zoom-in');
+      lightboxImg.classList.remove('w-auto', 'max-w-none', 'cursor-zoom-out');
+      lightboxImg.style.width = '';
+      zoomBtn.textContent = '放大查看';
+    }
+  }
+
+  function openLightbox(src: string, alt: string) {
+    if (!lightbox || !lightboxImg) return;
+    lightboxImg.src = src;
+    lightboxImg.alt = alt;
+    if (lightboxCaption) {
+      lightboxCaption.textContent = alt || '点击图片可放大查看细节';
+    }
+    setZoom(false);
+    lightbox.classList.remove('hidden');
+    lightbox.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    playSoftPop();
+  }
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.classList.add('hidden');
+    lightbox.classList.remove('flex');
+    document.body.style.overflow = '';
+    setZoom(false);
+  }
+
+  document.querySelectorAll<HTMLImageElement>('.prose-article img').forEach((img) => {
+    img.addEventListener('click', () => {
+      openLightbox(img.currentSrc || img.src, img.alt || '');
+    });
+  });
+
+  lightboxImg?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    playClick();
+    setZoom(!zoomed);
+  });
+
+  zoomBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    playClick();
+    setZoom(!zoomed);
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    playClick();
+    closeLightbox();
+  });
+
+  stage?.addEventListener('click', (e) => {
+    if (e.target === stage) {
+      closeLightbox();
+    }
+  });
+
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) {
+      closeLightbox();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && lightbox && !lightbox.classList.contains('hidden')) {
+      closeLightbox();
+    }
+  });
+</script>

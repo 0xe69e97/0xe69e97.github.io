@@ -1,0 +1,1193 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RainbowArcs from '../../components/RainbowArcs.astro';
+import ReaderAppearanceSheet from '../../components/ReaderAppearanceSheet.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import {
+  getSortedPosts,
+  formatDateCN,
+  parseReadingMinutes,
+  type BlogPost,
+} from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getSortedPosts();
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+interface Props {
+  post: BlogPost;
+  prevPost: BlogPost | null;
+  nextPost: BlogPost | null;
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const totalMinutes = parseReadingMinutes(post.data.readingTime, post.data.wordCount);
+const initialChapter = tocHeadings[0]?.text ?? post.data.title;
+
+const themeSwatches = [
+  { id: 'sky', label: '晴空', dot: '#8AD0F5', bg: '#EAF6FE', text: '#111827' },
+  { id: 'paper', label: '纸白', dot: '#FAF8F5', bg: '#F4F1EA', text: '#1C1B19' },
+  { id: 'pine', label: '护眼', dot: '#B6D9BC', bg: '#EBF1EB', text: '#1F2D24' },
+  { id: 'midnight', label: '午夜', dot: '#0E141B', bg: '#162030', text: '#E8EEF5' },
+] as const;
+---
+
+<BaseLayout
+  title={`${post.data.title} · 离殊的书房`}
+  description={post.data.description}
+  image={post.data.coverImage || '/images/hero-reader.png'}
+  hideNavbar={true}
+  compactFooter={true}
+  article={true}
+  publishedTime={post.data.date}
+>
+  <!-- Sticky Top Reader Bar (Desktop + iOS Mobile/iPad) -->
+  <header
+    id="reader-topbar"
+    class="sticky top-0 z-40 w-full safe-top transition-colors"
+    style="background-color: var(--bg-nav-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle);"
+  >
+    <!-- Desktop Reader Top Bar (>= 1024px) -->
+    <div class="hidden lg:flex mx-auto h-14 max-w-[1140px] items-center justify-between gap-4 px-8">
+      <!-- Left: Back + Breadcrumb -->
+      <div class="flex items-center gap-3 min-w-0">
+        <a
+          href="/"
+          class="inline-flex items-center gap-1.5 text-sm font-bold shrink-0 hover:opacity-80 transition-opacity"
+          style="color: var(--accent-indigo);"
+        >
+          <span aria-hidden="true">←</span>
+          <span>返回书房</span>
+        </a>
+        <span class="focus-hide" style="color: var(--border-strong);">/</span>
+        <a
+          href="/"
+          class="focus-hide text-sm truncate hover:underline"
+          style="color: var(--text-muted);"
+        >
+          离殊的书房
+        </a>
+        <span class="focus-hide" style="color: var(--border-strong);">/</span>
+        <a
+          href={`/?category=${encodeURIComponent(post.data.category)}`}
+          class="focus-hide text-sm font-semibold truncate hover:underline"
+          style="color: var(--text-primary);"
+        >
+          {post.data.category}
+        </a>
+      </div>
+
+      <!-- Center: Live Current Chapter Pill -->
+      <div class="flex justify-center min-w-0 max-w-[340px]">
+        <div
+          class="inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold truncate"
+          style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
+        >
+          <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: var(--accent-indigo);"></span>
+          <span data-current-chapter-text class="truncate">{initialChapter}</span>
+        </div>
+      </div>
+
+      <!-- Right: Bookmark + Sound + Theme + Aa -->
+      <div class="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          data-bookmark-toggle
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          style="color: var(--text-primary);"
+          aria-label="收藏本文书签"
+          title="书签收藏"
+        >
+          <svg data-bookmark-icon class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-reader-sound-toggle
+          class="relative inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          style="color: var(--text-primary);"
+          aria-label="切换交互音效"
+          title="交互音效"
+        >
+          <svg data-sound-on-icon class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg data-sound-off-icon class="hidden h-[18px] w-[18px] opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+          <span data-sound-dot class="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-magenta);"></span>
+        </button>
+
+        <button
+          type="button"
+          data-reader-theme-toggle
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          style="color: var(--text-primary);"
+          aria-label="切换深浅色"
+          title="切换深浅色"
+        >
+          <svg data-theme-moon class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg data-theme-sun class="hidden h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="desktop-aa-btn"
+          class="inline-flex h-9 items-center justify-center rounded-full px-3 text-xs font-extrabold tracking-tight transition-colors cursor-pointer"
+          style="background-color: var(--accent-indigo-soft); color: var(--accent-indigo);"
+          aria-label="定位阅读设置"
+          title="阅读设置"
+        >
+          Aa
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile & iPad Compact iOS Top Bar (< 1024px) -->
+    <div class="flex lg:hidden h-13 items-center justify-between gap-2 px-3.5 sm:px-5">
+      <a
+        href="/"
+        class="inline-flex items-center gap-1 text-sm font-bold shrink-0"
+        style="color: var(--accent-indigo);"
+      >
+        <span aria-hidden="true">←</span>
+        <span>书房</span>
+      </a>
+
+      <div
+        class="min-w-0 flex-1 text-center text-sm font-bold truncate px-1"
+        style="color: var(--text-primary);"
+      >
+        {post.data.title}
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        {tocHeadings.length > 0 && (
+          <button
+            type="button"
+            data-open-toc
+            class="inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+            style="color: var(--text-primary);"
+            aria-label="打开文章目录"
+          >
+            <svg class="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="4" cy="6" r="1" fill="currentColor" />
+              <circle cx="4" cy="12" r="1" fill="currentColor" />
+              <circle cx="4" cy="18" r="1" fill="currentColor" />
+            </svg>
+          </button>
+        )}
+
+        <button
+          type="button"
+          data-reader-sound-toggle
+          class="relative inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+          style="color: var(--text-primary);"
+          aria-label="切换交互音效"
+        >
+          <svg data-sound-on-icon class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <svg data-sound-off-icon class="hidden h-[18px] w-[18px] opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-open-sheet
+          class="pill-indigo inline-flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold cursor-pointer"
+          aria-label="打开阅读外观设置"
+        >
+          Aa
+        </button>
+      </div>
+    </div>
+
+    <!-- Hairline Reading Progress Bar -->
+    <div class="h-[3px] w-full overflow-hidden" style="background-color: var(--border-subtle);">
+      <div
+        id="reading-progress-bar"
+        class="h-full w-0 transition-[width] duration-75 ease-out"
+        style="background-color: var(--accent-indigo);"
+      ></div>
+    </div>
+  </header>
+
+  <!-- Sky Gradient Arched Article Header -->
+  <section class="reader-hero-bg relative overflow-hidden pt-9 pb-10 sm:pt-12 sm:pb-14">
+    <!-- Dashed Rainbow Arcs on Right -->
+    <RainbowArcs class="absolute -top-4 -right-10 sm:top-0 sm:right-2 lg:right-12 w-[170px] sm:w-[230px] h-auto opacity-90" />
+
+    <div class="relative z-10 mx-auto max-w-[820px] px-5 sm:px-6 text-left lg:text-center">
+      <!-- Category Pill -->
+      <div class="mb-4 flex lg:justify-center">
+        <span
+          class="inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-bold shadow-sm"
+          style="background-color: var(--bg-elevated); color: var(--text-ice); border: 1px solid var(--border-subtle);"
+        >
+          <span class="h-2 w-2 rounded-full" style="background-color: var(--accent-magenta);"></span>
+          <span>{post.data.category}</span>
+          <span class="lg:hidden" style="color: var(--text-muted);">· {post.data.readingTime}</span>
+        </span>
+      </div>
+
+      <!-- Article Title -->
+      <h1
+        class="text-[1.75rem] sm:text-[2.25rem] lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.24]"
+        style="color: var(--text-primary);"
+      >
+        {post.data.title}
+      </h1>
+
+      <!-- Subtitle -->
+      {post.data.subtitle && (
+        <p
+          class="mt-3.5 mx-auto max-w-2xl text-[0.98rem] sm:text-[1.08rem] leading-relaxed"
+          style="color: var(--text-secondary);"
+        >
+          {post.data.subtitle}
+        </p>
+      )}
+
+      <!-- Metadata Row -->
+      <div
+        class="mt-5 flex flex-wrap items-center lg:justify-center gap-x-3 gap-y-2 text-xs sm:text-sm font-medium"
+        style="color: var(--text-muted);"
+      >
+        <span class="inline-flex items-center gap-1.5">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+          <time datetime={post.data.date.toISOString()}>{formatDateCN(post.data.date)}</time>
+        </span>
+        <span class="hidden sm:inline" aria-hidden="true">·</span>
+        <span class="hidden sm:inline">{post.data.readingTime}</span>
+        {post.data.wordCount && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{post.data.wordCount.toLocaleString('zh-CN')} 字</span>
+          </>
+        )}
+      </div>
+
+      <!-- Optional Original Author / Source Attribution Pill -->
+      {(post.data.originalAuthor || post.data.sourceUrl) && (
+        <div class="mt-4 flex lg:justify-center">
+          <div
+            class="inline-flex flex-wrap items-center gap-2 rounded-full px-3.5 py-1.5 text-xs"
+            style="background-color: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
+          >
+            {post.data.originalAuthor && (
+              <span>原作者：<strong style="color: var(--text-primary);">{post.data.originalAuthor}</strong></span>
+            )}
+            {post.data.originalAuthor && post.data.sourceUrl && <span aria-hidden="true">·</span>}
+            {post.data.sourceUrl && (
+              <a
+                href={post.data.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold hover:underline"
+                style="color: var(--accent-indigo);"
+              >
+                查看原文出处 ↗
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- Main Reader 2-Column Layout -->
+  <main
+    id="reader-main"
+    data-slug={post.id}
+    data-total-minutes={totalMinutes}
+    data-total-sections={Math.max(1, tocHeadings.length)}
+    class="mx-auto max-w-[1140px] px-5 sm:px-6 lg:px-8 pt-6 sm:pt-10"
+  >
+    <div class="reader-grid grid grid-cols-1 lg:grid-cols-[minmax(0,68ch)_268px] justify-center gap-10 xl:gap-14">
+      <!-- Left Reading Column -->
+      <div class="min-w-0">
+        <!-- Article Prose -->
+        <article id="article-content" class="prose-article">
+          <Content />
+        </article>
+
+        <!-- Mobile Clap & Bookmark Action Strip -->
+        <div
+          class="mt-10 flex lg:hidden items-center justify-between gap-3 rounded-2xl p-4"
+          style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);"
+        >
+          <button
+            type="button"
+            data-clap-btn
+            class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-transform active:scale-95 cursor-pointer"
+            style="background-color: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+          >
+            <span aria-hidden="true">👏</span>
+            <span>点赞鼓掌</span>
+            <span
+              data-clap-count
+              class="rounded-full px-2 py-0.5 text-xs font-extrabold"
+              style="background-color: var(--bg-ice); color: var(--accent-indigo);"
+            >
+              0
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-bookmark-toggle
+            class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+            style="background-color: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
+          >
+            <svg data-bookmark-icon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+            <span data-bookmark-label>收藏</span>
+          </button>
+        </div>
+
+        <!-- Tags Strip -->
+        {post.data.tags && post.data.tags.length > 0 && (
+          <div
+            class="mt-10 flex flex-wrap items-center gap-2 pt-6"
+            style="border-top: 1px solid var(--border-subtle);"
+          >
+            <span class="text-xs font-bold mr-1" style="color: var(--text-muted);">标签：</span>
+            {post.data.tags.map((tag) => (
+              <a
+                href={`/archive/?tag=${encodeURIComponent(tag)}`}
+                class="pill-ice !py-1 !px-3 !text-xs"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+
+        <!-- Prev / Next Article Navigation Cards -->
+        {(prevPost || nextPost) && (
+          <nav
+            aria-label="上下篇文章导航"
+            class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6"
+            style="border-top: 1px solid var(--border-subtle);"
+          >
+            {prevPost ? (
+              <a
+                href={`/posts/${prevPost.id}/`}
+                class="card-surface group block p-4 transition-all hover:border-[var(--accent-indigo)]"
+              >
+                <div class="text-xs font-semibold mb-1.5" style="color: var(--text-muted);">
+                  ← 上一篇
+                </div>
+                <div
+                  class="text-sm font-bold leading-snug group-hover:text-[var(--accent-indigo)] transition-colors"
+                  style="color: var(--text-primary);"
+                >
+                  {prevPost.data.title}
+                </div>
+              </a>
+            ) : (
+              <div class="hidden sm:block"></div>
+            )}
+
+            {nextPost && (
+              <a
+                href={`/posts/${nextPost.id}/`}
+                class="card-surface group block p-4 sm:text-right transition-all hover:border-[var(--accent-indigo)]"
+              >
+                <div class="text-xs font-semibold mb-1.5" style="color: var(--text-muted);">
+                  下一篇 →
+                </div>
+                <div
+                  class="text-sm font-bold leading-snug group-hover:text-[var(--accent-indigo)] transition-colors"
+                  style="color: var(--text-primary);"
+                >
+                  {nextPost.data.title}
+                </div>
+              </a>
+            )}
+          </nav>
+        )}
+      </div>
+
+      <!-- Right Sticky Sidebar (Desktop >= 1024px) -->
+      <aside class="hidden lg:block focus-hide">
+        <div class="sticky top-[5rem] space-y-4">
+          <!-- 1. Table of Contents Card -->
+          {tocHeadings.length > 0 && (
+            <nav
+              aria-label="文章目录"
+              class="card-elevated p-4"
+            >
+              <div class="eyebrow-magenta mb-3">文章目录 · CONTENTS</div>
+              <ul id="desktop-toc-list" class="max-h-[34vh] overflow-y-auto space-y-1 pr-1 text-[0.8125rem]">
+                {tocHeadings.map((h, idx) => (
+                  <li>
+                    <a
+                      href={`#${h.slug}`}
+                      data-toc-link={h.slug}
+                      data-toc-index={idx}
+                      class={`block rounded-lg py-1.5 leading-snug transition-colors ${h.depth === 3 ? 'pl-5 pr-2.5 text-xs' : 'px-2.5 font-medium'}`}
+                      style="color: var(--text-secondary);"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
+          <!-- 2. Progress + Clap Card -->
+          <div class="card-elevated p-4 space-y-3.5">
+            <div>
+              <div class="flex items-center justify-between text-xs font-semibold mb-2" style="color: var(--text-secondary);">
+                <span id="sidebar-progress-text">已读 0% · 约剩余 {totalMinutes} 分钟</span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full" style="background-color: var(--bg-surface);">
+                <div
+                  id="sidebar-progress-fill"
+                  class="h-full w-0 rounded-full transition-[width] duration-150"
+                  style="background-color: var(--accent-indigo);"
+                ></div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-clap-btn
+              class="flex w-full items-center justify-center gap-2 rounded-full py-2.5 px-4 text-sm font-bold transition-all hover:border-[var(--accent-indigo)] active:scale-[0.97] cursor-pointer"
+              style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+            >
+              <span class="text-base" aria-hidden="true">👏</span>
+              <span>点赞鼓掌</span>
+              <span
+                data-clap-count
+                class="rounded-full px-2 py-0.5 text-xs font-extrabold"
+                style="background-color: var(--bg-ice); color: var(--accent-indigo);"
+              >
+                0
+              </span>
+            </button>
+          </div>
+
+          <!-- 3. Non-Overlapping Reader Settings Card -->
+          <section
+            id="desktop-reader-settings"
+            aria-label="阅读设置"
+            class="card-elevated p-4 space-y-3.5 transition-shadow"
+          >
+            <div class="flex items-center justify-between">
+              <span class="eyebrow-magenta">阅读设置 · READER</span>
+              <button
+                type="button"
+                data-focus-toggle
+                class="rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer"
+                style="background-color: var(--accent-indigo-soft); color: var(--accent-indigo);"
+              >
+                专注模式
+              </button>
+            </div>
+
+            <!-- 4 Theme Swatches -->
+            <div class="grid grid-cols-4 gap-1.5">
+              {themeSwatches.map((swatch) => (
+                <button
+                  type="button"
+                  data-set-theme={swatch.id}
+                  class="theme-swatch flex flex-col items-center gap-1 rounded-xl py-2 px-1 transition-all cursor-pointer"
+                  style={`background-color: ${swatch.bg}; color: ${swatch.text}; border: 2px solid transparent;`}
+                >
+                  <span
+                    class="h-4 w-4 rounded-full border border-black/10"
+                    style={`background-color: ${swatch.dot};`}
+                  />
+                  <span class="text-[11px] font-semibold">{swatch.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <!-- Font Size Stepper -->
+            <div
+              class="flex items-center justify-between rounded-xl p-1"
+              style="background-color: var(--bg-surface);"
+            >
+              <button
+                type="button"
+                data-font-dec
+                class="rounded-lg px-3 py-1 text-xs font-bold cursor-pointer"
+                style="background-color: var(--bg-elevated); color: var(--text-primary);"
+                aria-label="减小字号"
+              >
+                A−
+              </button>
+              <span data-font-size-label class="text-[11px] font-semibold" style="color: var(--text-secondary);">
+                100%
+              </span>
+              <button
+                type="button"
+                data-font-inc
+                class="rounded-lg px-3 py-1 text-xs font-bold cursor-pointer"
+                style="background-color: var(--bg-elevated); color: var(--text-primary);"
+                aria-label="增大字号"
+              >
+                A+
+              </button>
+            </div>
+
+            <!-- Line Height 3-Way -->
+            <div
+              class="grid grid-cols-3 gap-1 rounded-xl p-1"
+              style="background-color: var(--bg-surface);"
+            >
+              {[
+                { id: 'compact', label: '紧凑' },
+                { id: 'comfortable', label: '舒适' },
+                { id: 'relaxed', label: '宽松' },
+              ].map((lh) => (
+                <button
+                  type="button"
+                  data-set-lh={lh.id}
+                  class="lh-btn rounded-lg py-1.5 text-[11px] font-semibold transition-all cursor-pointer"
+                  style="color: var(--text-secondary);"
+                >
+                  {lh.label}
+                </button>
+              ))}
+            </div>
+
+            <!-- Font Family Toggle -->
+            <button
+              type="button"
+              data-toggle-font-family
+              class="flex w-full items-center justify-center rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer"
+              style="background-color: var(--bg-surface); color: var(--text-primary);"
+            >
+              <span data-font-family-label>无衬线 / 衬线</span>
+            </button>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Floating Exit Focus Mode Pill -->
+  <button
+    type="button"
+    id="exit-focus-pill"
+    data-focus-toggle
+    class="fixed right-6 bottom-6 z-40 hidden items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-xl cursor-pointer"
+    style="background-color: var(--accent-indigo); color: #ffffff;"
+  >
+    <span>✕ 退出专注模式</span>
+  </button>
+
+  <!-- Reading Position Restore Toast -->
+  <div
+    id="resume-toast"
+    class="fixed left-1/2 bottom-5 z-40 hidden -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2.5 shadow-xl text-xs sm:text-sm max-w-[92vw]"
+    style="background-color: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+    role="status"
+  >
+    <span id="resume-toast-text" class="truncate font-medium">继续上次阅读位置</span>
+    <button
+      type="button"
+      id="resume-jump-btn"
+      class="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-white cursor-pointer"
+      style="background-color: var(--accent-indigo);"
+    >
+      继续
+    </button>
+    <button
+      type="button"
+      id="resume-dismiss-btn"
+      class="shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold cursor-pointer"
+      style="color: var(--text-muted);"
+      aria-label="关闭提示"
+    >
+      ✕
+    </button>
+  </div>
+
+  <!-- Mobile & iPad TOC Slide-Over Drawer -->
+  <div
+    id="mobile-toc-backdrop"
+    class="fixed inset-0 z-50 hidden bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
+    aria-hidden="true"
+  ></div>
+  <aside
+    id="mobile-toc-drawer"
+    class="fixed top-0 right-0 bottom-0 z-[55] w-[82vw] max-w-[320px] translate-x-full shadow-2xl transition-transform duration-300 ease-out lg:hidden safe-top safe-bottom flex flex-col"
+    style="background-color: var(--bg-elevated); border-left: 1px solid var(--border-subtle);"
+    aria-label="移动端文章目录"
+    aria-hidden="true"
+  >
+    <div
+      class="flex items-center justify-between px-5 py-4"
+      style="border-bottom: 1px solid var(--border-subtle);"
+    >
+      <span class="eyebrow-magenta">文章目录 · CONTENTS</span>
+      <button
+        type="button"
+        data-close-toc
+        class="flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+        style="background-color: var(--bg-surface); color: var(--text-secondary);"
+        aria-label="关闭目录"
+      >
+        ✕
+      </button>
+    </div>
+    <ul id="mobile-toc-list" class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+      {tocHeadings.map((h, idx) => (
+        <li>
+          <a
+            href={`#${h.slug}`}
+            data-toc-link={h.slug}
+            data-toc-index={idx}
+            data-close-toc
+            class={`block rounded-xl py-2.5 leading-snug transition-colors ${h.depth === 3 ? 'pl-6 pr-3 text-xs' : 'px-3 font-medium'}`}
+            style="color: var(--text-secondary);"
+          >
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </aside>
+
+  <!-- Apple Books Bottom Appearance Sheet (Mobile/iPad) -->
+  <ReaderAppearanceSheet
+    initialChapter={initialChapter}
+    totalSections={Math.max(1, tocHeadings.length)}
+  />
+
+  <!-- Click-to-Zoom Image Lightbox -->
+  <Lightbox />
+</BaseLayout>
+
+<script>
+  import {
+    isSoundEnabled,
+    toggleSound,
+    playClick,
+    playSwitch,
+    playClap,
+    playSoftPop,
+  } from '../../scripts/sound';
+  import {
+    getTheme,
+    applyTheme,
+    toggleDarkMode,
+    getFontSize,
+    applyFontSize,
+    getLineHeight,
+    applyLineHeight,
+    getFontFamily,
+    applyFontFamily,
+    type ThemeMode,
+    type LineHeightMode,
+  } from '../../scripts/theme';
+
+  const mainEl = document.getElementById('reader-main');
+  const slug = mainEl?.dataset.slug || 'article';
+  const totalMinutes = Number(mainEl?.dataset.totalMinutes || '8');
+  const totalSections = Number(mainEl?.dataset.totalSections || '1');
+
+  // =========================================================================
+  // 1. Progressive Enhancement: Code Block Headers + Copy + Responsive Tables
+  // =========================================================================
+  const articleEl = document.getElementById('article-content');
+  if (articleEl) {
+    // Wrap tables in scrollable container
+    articleEl.querySelectorAll('table').forEach((table) => {
+      if (table.parentElement?.classList.contains('table-scroll')) return;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'table-scroll';
+      table.parentNode?.insertBefore(wrapper, table);
+      wrapper.appendChild(table);
+    });
+
+    // Enhance Shiki <pre> blocks with language badge & copy button
+    articleEl.querySelectorAll('pre').forEach((pre) => {
+      if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+      const lang =
+        pre.getAttribute('data-language') ||
+        pre.querySelector('code')?.className.match(/language-(\w+)/)?.[1] ||
+        'code';
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrapper';
+
+      const header = document.createElement('div');
+      header.className = 'code-block-header';
+
+      const badge = document.createElement('span');
+      badge.className = 'code-lang-badge';
+      badge.textContent = lang;
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'code-copy-btn';
+      copyBtn.innerHTML = '<span>复制代码</span>';
+
+      copyBtn.addEventListener('click', async () => {
+        const text = pre.textContent || '';
+        try {
+          await navigator.clipboard.writeText(text);
+          playClick();
+          copyBtn.setAttribute('data-copied', 'true');
+          copyBtn.innerHTML = '<span>✓ 已复制</span>';
+          window.setTimeout(() => {
+            copyBtn.removeAttribute('data-copied');
+            copyBtn.innerHTML = '<span>复制代码</span>';
+          }, 1800);
+        } catch {
+          copyBtn.innerHTML = '<span>复制失败</span>';
+        }
+      });
+
+      header.appendChild(badge);
+      header.appendChild(copyBtn);
+
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(header);
+      wrapper.appendChild(pre);
+    });
+  }
+
+  // =========================================================================
+  // 2. Theme, Typography, Sound & Focus Mode Sync
+  // =========================================================================
+  function syncAllReaderControls() {
+    const theme = getTheme();
+    const isDark = theme === 'midnight';
+    const fontSize = getFontSize();
+    const lh = getLineHeight();
+    const ff = getFontFamily();
+    const soundOn = isSoundEnabled();
+
+    // Swatches
+    document.querySelectorAll<HTMLButtonElement>('.theme-swatch').forEach((btn) => {
+      const active = btn.dataset.setTheme === theme;
+      btn.style.borderColor = active ? 'var(--accent-indigo)' : 'transparent';
+      btn.style.boxShadow = active ? '0 0 0 2px var(--accent-indigo-soft)' : 'none';
+    });
+
+    // Dark toggle icons
+    document.querySelectorAll('[data-reader-theme-toggle]').forEach((btn) => {
+      btn.querySelector('[data-theme-moon]')?.classList.toggle('hidden', isDark);
+      btn.querySelector('[data-theme-sun]')?.classList.toggle('hidden', !isDark);
+    });
+
+    // Font size label
+    const sizeText =
+      fontSize === 100 ? '标准 · 100%' : fontSize < 100 ? `偏小 · ${fontSize}%` : `偏大 · ${fontSize}%`;
+    document.querySelectorAll('[data-font-size-label]').forEach((el) => {
+      el.textContent = el.closest('#desktop-reader-settings') ? `${fontSize}%` : sizeText;
+    });
+
+    // Line height buttons
+    document.querySelectorAll<HTMLButtonElement>('.lh-btn').forEach((btn) => {
+      const active = btn.dataset.setLh === lh;
+      btn.style.backgroundColor = active ? 'var(--bg-elevated)' : 'transparent';
+      btn.style.color = active ? 'var(--accent-indigo)' : 'var(--text-secondary)';
+      btn.style.boxShadow = active ? 'var(--shadow-soft)' : 'none';
+    });
+
+    // Font family label
+    document.querySelectorAll('[data-font-family-label]').forEach((el) => {
+      el.textContent = ff === 'serif' ? '当前：衬线体（书卷）' : '当前：无衬线（现代）';
+    });
+
+    // Sound indicators
+    document.querySelectorAll('[data-reader-sound-toggle]').forEach((btn) => {
+      btn.querySelector('[data-sound-on-icon]')?.classList.toggle('hidden', !soundOn);
+      btn.querySelector('[data-sound-off-icon]')?.classList.toggle('hidden', soundOn);
+      btn.querySelector('[data-sound-dot]')?.classList.toggle('hidden', !soundOn);
+    });
+    document.querySelectorAll('[data-sheet-sound-label]').forEach((el) => {
+      el.textContent = soundOn ? '交互音效：开' : '交互音效：关';
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.setTheme as ThemeMode;
+      applyTheme(next);
+      playSwitch(next === 'midnight');
+      syncAllReaderControls();
+    });
+  });
+
+  document.querySelectorAll('[data-reader-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = toggleDarkMode();
+      playSwitch(next === 'midnight');
+      syncAllReaderControls();
+    });
+  });
+
+  document.querySelectorAll('[data-font-dec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFontSize(getFontSize() - 5);
+      playClick();
+      syncAllReaderControls();
+    });
+  });
+
+  document.querySelectorAll('[data-font-inc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFontSize(getFontSize() + 5);
+      playClick();
+      syncAllReaderControls();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-set-lh]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyLineHeight((btn.dataset.setLh as LineHeightMode) || 'comfortable');
+      playClick();
+      syncAllReaderControls();
+    });
+  });
+
+  document.querySelectorAll('[data-toggle-font-family]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFontFamily(getFontFamily() === 'sans' ? 'serif' : 'sans');
+      playClick();
+      syncAllReaderControls();
+    });
+  });
+
+  document.querySelectorAll('[data-reader-sound-toggle], [data-sheet-sound-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      toggleSound();
+      syncAllReaderControls();
+    });
+  });
+
+  // Desktop Aa button highlights the sidebar settings card
+  document.getElementById('desktop-aa-btn')?.addEventListener('click', () => {
+    playSoftPop();
+    const isFocused = document.documentElement.getAttribute('data-focus') === 'true';
+    if (isFocused) {
+      document.documentElement.removeAttribute('data-focus');
+      document.getElementById('exit-focus-pill')?.classList.add('hidden');
+      document.getElementById('exit-focus-pill')?.classList.remove('inline-flex');
+    }
+    const card = document.getElementById('desktop-reader-settings');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.boxShadow = '0 0 0 3px var(--accent-indigo)';
+      window.setTimeout(() => {
+        card.style.boxShadow = '';
+      }, 900);
+    }
+  });
+
+  // Focus Mode toggle
+  const exitFocusPill = document.getElementById('exit-focus-pill');
+  document.querySelectorAll('[data-focus-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-focus') !== 'true';
+      if (next) {
+        document.documentElement.setAttribute('data-focus', 'true');
+        exitFocusPill?.classList.remove('hidden');
+        exitFocusPill?.classList.add('inline-flex');
+      } else {
+        document.documentElement.removeAttribute('data-focus');
+        exitFocusPill?.classList.add('hidden');
+        exitFocusPill?.classList.remove('inline-flex');
+      }
+      playSwitch(next);
+    });
+  });
+
+  syncAllReaderControls();
+
+  // =========================================================================
+  // 3. Mobile Apple Books Appearance Sheet & TOC Slide-Over Drawer
+  // =========================================================================
+  const sheet = document.getElementById('appearance-sheet');
+  const sheetBackdrop = document.getElementById('appearance-sheet-backdrop');
+
+  function openSheet() {
+    if (!sheet || !sheetBackdrop) return;
+    closeToc();
+    sheetBackdrop.classList.remove('hidden');
+    sheet.classList.remove('translate-y-full');
+    sheet.setAttribute('aria-hidden', 'false');
+    playSoftPop();
+  }
+
+  function closeSheet() {
+    if (!sheet || !sheetBackdrop) return;
+    sheet.classList.add('translate-y-full');
+    sheetBackdrop.classList.add('hidden');
+    sheet.setAttribute('aria-hidden', 'true');
+  }
+
+  document.querySelectorAll('[data-open-sheet]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (sheet?.classList.contains('translate-y-full')) openSheet();
+      else closeSheet();
+    })
+  );
+  document.querySelectorAll('[data-close-sheet]').forEach((b) =>
+    b.addEventListener('click', () => {
+      playClick();
+      closeSheet();
+    })
+  );
+  sheetBackdrop?.addEventListener('click', closeSheet);
+
+  const tocDrawer = document.getElementById('mobile-toc-drawer');
+  const tocBackdrop = document.getElementById('mobile-toc-backdrop');
+
+  function openToc() {
+    if (!tocDrawer || !tocBackdrop) return;
+    closeSheet();
+    tocBackdrop.classList.remove('hidden');
+    tocDrawer.classList.remove('translate-x-full');
+    tocDrawer.setAttribute('aria-hidden', 'false');
+    playSoftPop();
+  }
+
+  function closeToc() {
+    if (!tocDrawer || !tocBackdrop) return;
+    tocDrawer.classList.add('translate-x-full');
+    tocBackdrop.classList.add('hidden');
+    tocDrawer.setAttribute('aria-hidden', 'true');
+  }
+
+  document.querySelectorAll('[data-open-toc]').forEach((b) => b.addEventListener('click', openToc));
+  document.querySelectorAll('[data-close-toc]').forEach((b) => b.addEventListener('click', closeToc));
+  tocBackdrop?.addEventListener('click', closeToc);
+
+  // =========================================================================
+  // 4. Bookmark & Interactive Clap Button with Confetti Burst
+  // =========================================================================
+  const BOOKMARK_KEY = `lishu-bookmark:${slug}`;
+  function syncBookmarkUI() {
+    const saved = localStorage.getItem(BOOKMARK_KEY) === '1';
+    document.querySelectorAll('[data-bookmark-toggle]').forEach((btn) => {
+      const icon = btn.querySelector('[data-bookmark-icon]');
+      const label = btn.querySelector('[data-bookmark-label]');
+      if (icon) {
+        icon.setAttribute('fill', saved ? 'var(--accent-indigo)' : 'none');
+        icon.setAttribute('stroke', saved ? 'var(--accent-indigo)' : 'currentColor');
+      }
+      if (label) label.textContent = saved ? '已收藏' : '收藏';
+    });
+  }
+
+  document.querySelectorAll('[data-bookmark-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = localStorage.getItem(BOOKMARK_KEY) !== '1';
+      localStorage.setItem(BOOKMARK_KEY, next ? '1' : '0');
+      playSwitch(next);
+      syncBookmarkUI();
+    });
+  });
+  syncBookmarkUI();
+
+  const CLAP_KEY = `lishu-clap:${slug}`;
+  let clapCount = Math.max(0, Number(localStorage.getItem(CLAP_KEY) || '0') || 0);
+  let sessionCombo = 0;
+
+  function syncClapUI() {
+    document.querySelectorAll('[data-clap-count]').forEach((el) => {
+      el.textContent = String(clapCount);
+    });
+  }
+
+  function spawnConfetti(x: number, y: number) {
+    const colors = ['#4444F7', '#E60067', '#22A7F0', '#F59E0B', '#10B981'];
+    for (let i = 0; i < 10; i++) {
+      const p = document.createElement('span');
+      p.className = 'clap-particle';
+      const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+      const dist = 26 + Math.random() * 34;
+      p.style.left = `${x}px`;
+      p.style.top = `${y}px`;
+      p.style.backgroundColor = colors[i % colors.length];
+      p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--ty', `${Math.sin(angle) * dist - 14}px`);
+      document.body.appendChild(p);
+      window.setTimeout(() => p.remove(), 700);
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-clap-btn]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      clapCount += 1;
+      sessionCombo += 1;
+      localStorage.setItem(CLAP_KEY, String(clapCount));
+      syncClapUI();
+      playClap(sessionCombo);
+      const rect = btn.getBoundingClientRect();
+      spawnConfetti(e.clientX || rect.left + rect.width / 2, e.clientY || rect.top + rect.height / 2);
+    });
+  });
+  syncClapUI();
+
+  // =========================================================================
+  // 5. Scroll Progress, Scroll-Spy TOC & Per-Article Reading Position Restore
+  // =========================================================================
+  const progressBar = document.getElementById('reading-progress-bar');
+  const sidebarProgressText = document.getElementById('sidebar-progress-text');
+  const sidebarProgressFill = document.getElementById('sidebar-progress-fill');
+  const sheetProgressMeta = document.querySelector('[data-sheet-progress-meta]');
+  const chapterEls = Array.from(document.querySelectorAll('[data-current-chapter-text]'));
+
+  const headingNodes = Array.from(
+    document.querySelectorAll<HTMLElement>('#article-content h2[id], #article-content h3[id]')
+  );
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+
+  let currentSectionIdx = 1;
+  let currentPercent = 0;
+
+  function setActiveHeading(id: string) {
+    let matchedTitle = '';
+    tocLinks.forEach((link) => {
+      const isMatch = link.dataset.tocLink === id;
+      if (isMatch) {
+        matchedTitle = link.textContent?.trim() || '';
+        currentSectionIdx = Number(link.dataset.tocIndex || '0') + 1;
+        link.style.backgroundColor = 'var(--bg-ice)';
+        link.style.color = 'var(--accent-indigo)';
+        link.style.fontWeight = '700';
+      } else {
+        link.style.backgroundColor = '';
+        link.style.color = 'var(--text-secondary)';
+        link.style.fontWeight = '';
+      }
+    });
+    if (matchedTitle) {
+      chapterEls.forEach((el) => {
+        el.textContent = matchedTitle;
+      });
+    }
+    if (sheetProgressMeta) {
+      sheetProgressMeta.textContent = `${currentPercent}% · 第 ${currentSectionIdx}/${totalSections} 节`;
+    }
+  }
+
+  if (headingNodes.length > 0 && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target?.id) {
+          setActiveHeading(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-88px 0px -65% 0px', threshold: 0 }
+    );
+    headingNodes.forEach((node) => observer.observe(node));
+  }
+
+  const POS_KEY = `lishu-scroll:${slug}`;
+  let saveTimer: number | null = null;
+
+  function updateReadingProgress() {
+    if (!articleEl) return;
+    const rect = articleEl.getBoundingClientRect();
+    const articleTop = window.scrollY + rect.top;
+    const articleHeight = Math.max(1, articleEl.offsetHeight - window.innerHeight * 0.65);
+    const ratio = Math.max(0, Math.min(1, (window.scrollY - articleTop + 120) / articleHeight));
+    currentPercent = Math.round(ratio * 100);
+    const remaining = Math.max(1, Math.ceil(totalMinutes * (1 - ratio)));
+
+    if (progressBar) progressBar.style.width = `${currentPercent}%`;
+    if (sidebarProgressFill) sidebarProgressFill.style.width = `${currentPercent}%`;
+    if (sidebarProgressText) {
+      sidebarProgressText.textContent =
+        currentPercent >= 98
+          ? '已读完 · 感谢阅读'
+          : `已读 ${currentPercent}% · 约剩余 ${remaining} 分钟`;
+    }
+    if (sheetProgressMeta) {
+      sheetProgressMeta.textContent = `${currentPercent}% · 第 ${currentSectionIdx}/${totalSections} 节`;
+    }
+
+    if (saveTimer) window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => {
+      if (currentPercent >= 6 && currentPercent <= 96) {
+        localStorage.setItem(POS_KEY, JSON.stringify({ y: Math.round(window.scrollY), pct: currentPercent }));
+      } else if (currentPercent > 96) {
+        localStorage.removeItem(POS_KEY);
+      }
+    }, 350);
+  }
+
+  window.addEventListener('scroll', updateReadingProgress, { passive: true });
+  updateReadingProgress();
+
+  // Restore Reading Position Toast
+  const resumeToast = document.getElementById('resume-toast');
+  const resumeText = document.getElementById('resume-toast-text');
+  const resumeJumpBtn = document.getElementById('resume-jump-btn');
+  const resumeDismissBtn = document.getElementById('resume-dismiss-btn');
+
+  try {
+    const savedRaw = localStorage.getItem(POS_KEY);
+    if (savedRaw && window.scrollY < 160 && !window.location.hash) {
+      const saved = JSON.parse(savedRaw) as { y?: number; pct?: number };
+      if (saved.y && saved.pct && saved.pct >= 10 && saved.pct <= 92 && resumeToast && resumeText) {
+        resumeText.textContent = `继续上次阅读位置 (${saved.pct}%)`;
+        resumeToast.classList.remove('hidden');
+        resumeToast.classList.add('flex');
+
+        resumeJumpBtn?.addEventListener('click', () => {
+          playSoftPop();
+          window.scrollTo({ top: saved.y!, behavior: 'smooth' });
+          resumeToast.classList.add('hidden');
+          resumeToast.classList.remove('flex');
+        });
+
+        resumeDismissBtn?.addEventListener('click', () => {
+          playClick();
+          resumeToast.classList.add('hidden');
+          resumeToast.classList.remove('flex');
+        });
+      }
+    }
+  } catch {}
+</script>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Host: https://0xe69e97.github.io

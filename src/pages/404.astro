@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RainbowArcs from '../components/RainbowArcs.astro';
+import CloudWaves from '../components/CloudWaves.astro';
+---
+
+<BaseLayout
+  title="页面走丢了 · 离殊的书房"
+  description="未找到您访问的页面，返回离殊的书房首页继续阅读。"
+  skyHeader={true}
+>
+  <section class="hero-sky-bg relative overflow-hidden pt-16 sm:pt-24">
+    <RainbowArcs class="absolute top-6 right-4 sm:right-16 w-[200px] sm:w-[250px] opacity-90" />
+    <div class="relative z-10 mx-auto max-w-[680px] px-4 sm:px-6 text-center pb-14">
+      <div
+        class="inline-flex items-center gap-2 rounded-full px-4 py-1 text-xs font-bold shadow-sm"
+        style="background-color: var(--bg-elevated); color: var(--accent-magenta);"
+      >
+        <span>404 · PAGE NOT FOUND</span>
+      </div>
+      <h1 class="mt-5 text-3xl sm:text-5xl font-extrabold tracking-tight" style="color: var(--text-primary);">
+        这页书签漂浮到云端去了
+      </h1>
+      <p class="mt-4 text-base leading-relaxed" style="color: var(--text-secondary);">
+        你访问的路径可能已整理归档或暂时不存在。不妨回到书房首页，或按下 <kbd class="rounded px-1.5 py-0.5 text-xs font-mono" style="background-color: var(--bg-elevated); border: 1px solid var(--border-subtle);">⌘K</kbd> 搜索想读的文章。
+      </p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a
+          href="/"
+          class="pill-indigo inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold"
+        >
+          ← 返回离殊的书房
+        </a>
+        <a
+          href="/archive/"
+          class="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold"
+          style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+        >
+          浏览时间归档
+        </a>
+      </div>
+    </div>
+    <CloudWaves />
+  </section>
+</BaseLayout>

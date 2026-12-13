@@ -1,0 +1,157 @@
+---
+export interface Props {
+  initialChapter?: string;
+  totalSections?: number;
+}
+
+const { initialChapter = '开始阅读', totalSections = 1 } = Astro.props;
+
+const themeSwatches = [
+  { id: 'sky', label: '晴空', dot: '#8AD0F5', bg: '#EAF6FE', text: '#111827' },
+  { id: 'paper', label: '纸白', dot: '#FAF8F5', bg: '#F4F1EA', text: '#1C1B19' },
+  { id: 'pine', label: '护眼', dot: '#B6D9BC', bg: '#EBF1EB', text: '#1F2D24' },
+  { id: 'midnight', label: '午夜', dot: '#0E141B', bg: '#162030', text: '#E8EEF5' },
+] as const;
+---
+
+<div
+  id="appearance-sheet-backdrop"
+  class="fixed inset-0 z-50 hidden bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
+  aria-hidden="true"
+></div>
+
+<section
+  id="appearance-sheet"
+  class="fixed inset-x-0 bottom-0 z-[55] translate-y-full rounded-t-[26px] shadow-2xl transition-transform duration-300 ease-out lg:hidden safe-bottom"
+  style="background-color: var(--bg-elevated); border-top: 1px solid var(--border-subtle);"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="appearance-sheet-title"
+  aria-hidden="true"
+>
+  <!-- Drag Handle -->
+  <div class="flex justify-center pt-3 pb-1">
+    <span class="h-1.5 w-11 rounded-full" style="background-color: var(--border-strong);"></span>
+  </div>
+
+  <div class="px-5 pt-2 pb-4">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="appearance-sheet-title" class="text-[1.0625rem] font-bold" style="color: var(--text-primary);">
+        阅读外观
+      </h2>
+      <button
+        type="button"
+        data-close-sheet
+        class="flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+        style="background-color: var(--bg-surface); color: var(--text-secondary);"
+        aria-label="关闭阅读外观面板"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 4 Theme Swatches -->
+    <div class="grid grid-cols-4 gap-2.5 mb-4">
+      {themeSwatches.map((swatch) => (
+        <button
+          type="button"
+          data-set-theme={swatch.id}
+          class="theme-swatch flex flex-col items-center justify-center gap-1.5 rounded-2xl py-2.5 px-2 transition-all cursor-pointer"
+          style={`background-color: ${swatch.bg}; color: ${swatch.text}; border: 2px solid transparent;`}
+        >
+          <span
+            class="h-6 w-6 rounded-full border border-black/10 shadow-inner"
+            style={`background-color: ${swatch.dot};`}
+          />
+          <span class="text-xs font-semibold">{swatch.label}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Font Size Stepper -->
+    <div
+      class="flex items-center justify-between rounded-2xl p-1.5 mb-3"
+      style="background-color: var(--bg-surface);"
+    >
+      <button
+        type="button"
+        data-font-dec
+        class="flex h-10 w-16 items-center justify-center rounded-xl text-sm font-bold transition-colors cursor-pointer"
+        style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-soft);"
+        aria-label="减小字号"
+      >
+        A−
+      </button>
+      <span data-font-size-label class="text-xs font-semibold" style="color: var(--text-secondary);">
+        标准 · 100%
+      </span>
+      <button
+        type="button"
+        data-font-inc
+        class="flex h-10 w-16 items-center justify-center rounded-xl text-sm font-bold transition-colors cursor-pointer"
+        style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-soft);"
+        aria-label="增大字号"
+      >
+        A+
+      </button>
+    </div>
+
+    <!-- Line Height 3-Way Control -->
+    <div
+      class="grid grid-cols-3 gap-1.5 rounded-2xl p-1.5 mb-3"
+      style="background-color: var(--bg-surface);"
+    >
+      {[
+        { id: 'compact', label: '紧凑' },
+        { id: 'comfortable', label: '舒适' },
+        { id: 'relaxed', label: '宽松' },
+      ].map((lh) => (
+        <button
+          type="button"
+          data-set-lh={lh.id}
+          class="lh-btn rounded-xl py-2 text-xs font-semibold transition-all cursor-pointer"
+          style="color: var(--text-secondary);"
+        >
+          {lh.label}
+        </button>
+      ))}
+    </div>
+
+    <!-- Font Family + Sound Switch Row -->
+    <div class="grid grid-cols-2 gap-2.5 mb-4">
+      <button
+        type="button"
+        data-toggle-font-family
+        class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 px-3 text-xs font-semibold transition-colors cursor-pointer"
+        style="background-color: var(--bg-surface); color: var(--text-primary);"
+      >
+        <span data-font-family-label>无衬线 / 衬线</span>
+      </button>
+
+      <button
+        type="button"
+        data-sheet-sound-toggle
+        class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 px-3 text-xs font-semibold transition-colors cursor-pointer"
+        style="background-color: var(--accent-indigo-soft); color: var(--accent-indigo);"
+      >
+        <span data-sheet-sound-label>交互音效：开</span>
+      </button>
+    </div>
+
+    <!-- Chapter & Progress Footer Strip -->
+    <div
+      class="flex items-center justify-between gap-3 pt-3 text-xs"
+      style="border-top: 1px solid var(--border-subtle);"
+    >
+      <span data-current-chapter-text class="truncate font-medium" style="color: var(--text-secondary);">
+        {initialChapter}
+      </span>
+      <span data-sheet-progress-meta class="shrink-0 font-bold" style="color: var(--accent-indigo);">
+        0% · 第 1/{totalSections} 节
+      </span>
+    </div>
+  </div>
+</section>

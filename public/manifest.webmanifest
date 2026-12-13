@@ -1,0 +1,26 @@
+{
+  "name": "离殊的书房",
+  "short_name": "离殊书房",
+  "description": "在数字喧嚣里重建一间安静的书房——关于投资思考、技术手记与长期主义阅读的个人空间。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F5",
+  "theme_color": "#96D2F0",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

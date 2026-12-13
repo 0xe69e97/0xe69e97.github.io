@@ -1,0 +1,42 @@
+---
+export interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+---
+
+<svg
+  class={`rainbow-arcs-svg pointer-events-none select-none ${className}`}
+  viewBox="0 0 260 180"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+>
+  <!-- Outer Indigo Arc -->
+  <path
+    d="M 14 166 A 196 196 0 0 1 248 26"
+    stroke="var(--accent-indigo)"
+    stroke-width="4"
+    stroke-linecap="round"
+    stroke-dasharray="10 12"
+    opacity="0.88"
+  />
+  <!-- Middle Cyan/Sky Arc -->
+  <path
+    d="M 42 170 A 170 170 0 0 1 250 54"
+    stroke="var(--accent-cyan)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-dasharray="9 11"
+    opacity="0.78"
+  />
+  <!-- Inner Vivid Magenta Arc -->
+  <path
+    d="M 70 172 A 144 144 0 0 1 252 82"
+    stroke="var(--accent-magenta)"
+    stroke-width="3.5"
+    stroke-linecap="round"
+    stroke-dasharray="8 11"
+    opacity="0.85"
+  />
+</svg>
