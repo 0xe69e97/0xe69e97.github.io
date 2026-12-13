@@ -1,0 +1,573 @@
+---
+/**
+ * CapybaraPondMascot.astro
+ * 60fps Live2D-style animated 3D clay Capybara mascot for 「卡皮巴拉的池塘」.
+ *
+ * 3 natural states:
+ *   1. reading  (5.5s: 0-3s calm reading -> 3-4s smooth 1s page-turn sub-action -> 4-5.5s continue reading)
+ *   2. coffee   (5.5s: sipping warm coffee/tea with rising steam while book rests on pond rim)
+ *   3. sleeping (6.5s: napping with book as pillow, deeper breathing & floating zZz; auto-locked in Midnight theme)
+ */
+---
+
+<div class="capy-stage relative h-full w-full">
+  <button
+    type="button"
+    id="capy-pond-orb"
+    aria-label="卡皮巴拉的池塘动态吉祥物，点击切换姿态"
+    title="戳一戳卡皮巴拉 🍊"
+    class="group relative h-full w-full overflow-hidden rounded-full border-4 shadow-xl cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--accent-indigo)]"
+    style="border-color: rgba(255, 255, 255, 0.78); background-color: #BCE0F4;"
+  >
+    <!-- Instant SSR fallback image while canvas hydrates or when reduced-motion is active -->
+    <img
+      id="capy-fallback-img"
+      src="/images/capybara/reading.webp"
+      alt="头顶橘子在云端池塘看书的 3D 黏土卡皮巴拉"
+      width="640"
+      height="640"
+      loading="eager"
+      decoding="async"
+      class="absolute inset-0 h-full w-full object-cover transition-opacity duration-300"
+    />
+
+    <!-- 60fps Live2D-style real 3D clay canvas -->
+    <canvas
+      id="capy-pond-canvas"
+      width="600"
+      height="600"
+      class="relative z-10 block h-full w-full opacity-0 transition-opacity duration-300"
+    ></canvas>
+
+    <!-- Subtle floating mood capsule (appears gently on hover / tap) -->
+    <span
+      id="capy-mood-pill"
+      class="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold shadow-sm backdrop-blur-md opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0"
+      style="background: rgba(255, 255, 255, 0.84); color: #24354A;"
+    >
+      池塘慢读中…
+    </span>
+  </button>
+</div>
+
+<style>
+  .capy-stage {
+    perspective: 720px;
+  }
+  #capy-pond-orb {
+    transition: transform 0.24s ease-out, box-shadow 0.35s ease;
+    will-change: transform;
+  }
+  #capy-mood-pill[data-visible="true"] {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+
+<script>
+  import { playSoftPop } from '../scripts/sound';
+
+  const orb = document.getElementById('capy-pond-orb') as HTMLButtonElement | null;
+  const canvas = document.getElementById('capy-pond-canvas') as HTMLCanvasElement | null;
+  const fallbackImg = document.getElementById('capy-fallback-img') as HTMLImageElement | null;
+  const moodPill = document.getElementById('capy-mood-pill') as HTMLSpanElement | null;
+
+  if (orb && canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const ASSET_URLS = {
+      reading: '/images/capybara/reading.webp',
+      turning: '/images/capybara/turning.webp',
+      coffee: '/images/capybara/coffee.webp',
+      sleeping: '/images/capybara/sleeping.webp',
+    } as const;
+
+    type VisualKey = keyof typeof ASSET_URLS;
+    type LifeState = 'reading' | 'coffee' | 'sleeping';
+
+    const STATE_ORDER: LifeState[] = ['reading', 'coffee', 'sleeping'];
+    const STATE_DURATIONS: Record<LifeState, number> = {
+      reading: 5500, // 0-3s read -> 3-4s page-turn (1s) -> 4-5.5s read
+      coffee: 5500,
+      sleeping: 6500,
+    };
+    const MOOD_TEXT: Record<LifeState, string> = {
+      reading: '池塘慢读中…',
+      coffee: '捧杯咖啡放空中 ☕',
+      sleeping: '看困了，枕书睡会儿 💤',
+    };
+    const POKE_LINES = [
+      '橘子晃了一下 🍊',
+      '池塘水温刚刚好 🫧',
+      '情绪稳定，慢点看',
+      '别催，在翻下一页啦',
+    ];
+
+    const images: Partial<Record<VisualKey, HTMLImageElement>> = {};
+    let loadedCount = 0;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let lifeState: LifeState = 'reading';
+    let visualState: VisualKey = 'reading';
+    let prevVisual: VisualKey = 'reading';
+    let transitionProgress = 1;
+    let stateTimer: number | null = null;
+    let pageTurnStartTimer: number | null = null;
+    let pageTurnEndTimer: number | null = null;
+    let pillHideTimer: number | null = null;
+    let pokeCount = 0;
+
+    let isNight = document.documentElement.getAttribute('data-theme') === 'midnight';
+    let nightBlend = isNight ? 1 : 0;
+
+    let pokeBounce = 0;
+    let pokeVel = 0;
+
+    // Natural blink machine
+    let blinkValue = 0;
+    let blinkPhase = 0;
+    let nextBlinkAt = performance.now() + 2000;
+
+    const clickRipples: Array<{ x: number; y: number; r: number; maxR: number; alpha: number }> = [];
+    const steamParticles = Array.from({ length: 7 }, (_, i) => ({
+      offset: i / 7,
+      drift: (Math.random() - 0.5) * 14,
+      size: 7.5 + Math.random() * 6,
+    }));
+    const zzzParticles = [
+      { label: 'z', offset: 0.0, size: 19 },
+      { label: 'z', offset: 0.33, size: 24 },
+      { label: 'Z', offset: 0.66, size: 29 },
+    ];
+    const stars = [
+      { x: 96, y: 94, r: 2.6, phase: 0.2 },
+      { x: 152, y: 68, r: 2.0, phase: 1.5 },
+      { x: 462, y: 88, r: 2.5, phase: 2.7 },
+      { x: 508, y: 152, r: 2.1, phase: 0.9 },
+      { x: 82, y: 184, r: 1.8, phase: 3.1 },
+      { x: 410, y: 66, r: 2.0, phase: 1.9 },
+    ];
+
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const octx = off.getContext('2d');
+
+    function showMoodPill(text: string, autoHideMs = 2200) {
+      if (!moodPill) return;
+      moodPill.textContent = text;
+      moodPill.setAttribute('data-visible', 'true');
+      if (pillHideTimer !== null) window.clearTimeout(pillHideTimer);
+      pillHideTimer = window.setTimeout(() => {
+        moodPill.removeAttribute('data-visible');
+      }, autoHideMs);
+    }
+
+    function syncPillTheme() {
+      if (!moodPill) return;
+      moodPill.style.background = isNight ? 'rgba(20, 30, 48, 0.84)' : 'rgba(255, 255, 255, 0.84)';
+      moodPill.style.color = isNight ? '#E8EEF5' : '#24354A';
+    }
+
+    function switchVisual(next: VisualKey, withRipple = true) {
+      if (next === visualState) return;
+      prevVisual = visualState;
+      visualState = next;
+      transitionProgress = 0;
+      if (withRipple) {
+        pokeVel = 0.048;
+        clickRipples.push({ x: W * 0.5, y: H * 0.695, r: 44, maxR: 185, alpha: 0.5 });
+      }
+      if (fallbackImg && prefersReduced) {
+        fallbackImg.src = ASSET_URLS[next];
+      }
+    }
+
+    function clearTimers() {
+      if (stateTimer !== null) window.clearTimeout(stateTimer);
+      if (pageTurnStartTimer !== null) window.clearTimeout(pageTurnStartTimer);
+      if (pageTurnEndTimer !== null) window.clearTimeout(pageTurnEndTimer);
+      stateTimer = null;
+      pageTurnStartTimer = null;
+      pageTurnEndTimer = null;
+    }
+
+    function enterLifeState(next: LifeState, fromUser = false) {
+      clearTimers();
+      lifeState = next;
+      switchVisual(next, true);
+      if (moodPill && !fromUser) {
+        moodPill.textContent = MOOD_TEXT[next];
+      }
+
+      if (prefersReduced) return;
+
+      // In reading state: read for 3s -> turn page for 1s -> continue reading until 5.5s
+      if (next === 'reading') {
+        pageTurnStartTimer = window.setTimeout(() => {
+          if (lifeState === 'reading') {
+            switchVisual('turning', false);
+            pageTurnEndTimer = window.setTimeout(() => {
+              if (lifeState === 'reading') {
+                switchVisual('reading', false);
+              }
+            }, 1000);
+          }
+        }, 3000);
+      }
+
+      // If in Midnight theme, stay peacefully asleep unless user manually pokes
+      if (isNight && next === 'sleeping') return;
+
+      stateTimer = window.setTimeout(() => {
+        if (isNight) {
+          enterLifeState('sleeping');
+          return;
+        }
+        const nextIdx = (STATE_ORDER.indexOf(lifeState) + 1) % STATE_ORDER.length;
+        enterLifeState(STATE_ORDER[nextIdx]);
+      }, STATE_DURATIONS[next]);
+    }
+
+    function syncTheme() {
+      const nextNight = document.documentElement.getAttribute('data-theme') === 'midnight';
+      if (nextNight === isNight) return;
+      isNight = nextNight;
+      syncPillTheme();
+      if (isNight) {
+        enterLifeState('sleeping');
+        showMoodPill('夜深了，枕书陪你读 🌙', 2600);
+      } else {
+        enterLifeState('reading');
+      }
+    }
+
+    window.addEventListener('lishu:theme-change', syncTheme);
+
+    orb.addEventListener('click', (e) => {
+      playSoftPop();
+      const rect = orb.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * W;
+      const cy = ((e.clientY - rect.top) / rect.height) * H;
+      pokeVel = -0.14;
+      clickRipples.push({
+        x: cx,
+        y: Math.max(H * 0.63, Math.min(H * 0.77, cy)),
+        r: 18,
+        maxR: 165,
+        alpha: 0.78,
+      });
+
+      const nextIdx = (STATE_ORDER.indexOf(lifeState) + 1) % STATE_ORDER.length;
+      const nextState = STATE_ORDER[nextIdx];
+      enterLifeState(nextState, true);
+      const label = pokeCount % 2 === 0 ? MOOD_TEXT[nextState] : POKE_LINES[pokeCount % POKE_LINES.length];
+      pokeCount++;
+      showMoodPill(label, 2300);
+    });
+
+    if (!prefersReduced) {
+      document.addEventListener('mousemove', (e) => {
+        const rect = orb.getBoundingClientRect();
+        const dx = e.clientX - (rect.left + rect.width / 2);
+        const dy = e.clientY - (rect.top + rect.height / 2);
+        if (Math.hypot(dx, dy) > 460) {
+          orb.style.transform = 'rotateX(0deg) rotateY(0deg)';
+          return;
+        }
+        const nx = Math.max(-1, Math.min(1, dx / 260));
+        const ny = Math.max(-1, Math.min(1, dy / 260));
+        orb.style.transform = `rotateX(${(-ny * 5.5).toFixed(2)}deg) rotateY(${(nx * 5.5).toFixed(2)}deg)`;
+      });
+      document.addEventListener('mouseleave', () => {
+        orb.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      });
+    }
+
+    function drawClayBlink(targetCtx: CanvasRenderingContext2D, state: VisualKey, amount: number) {
+      if (amount <= 0.02 || (state !== 'reading' && state !== 'turning')) return;
+      targetCtx.save();
+      const isTurn = state === 'turning';
+      const eyes = isTurn
+        ? [
+            { x: 242, y: 204, rx: 10.5, ry: 7.5, rot: 0.12, fill: '#D8A276' },
+            { x: 317, y: 211, rx: 12.5, ry: 8.5, rot: -0.05, fill: '#C88D5B' },
+          ]
+        : [
+            { x: 248, y: 199, rx: 10.5, ry: 7.2, rot: 0.08, fill: '#DCA67B' },
+            { x: 325, y: 201, rx: 12.5, ry: 8.2, rot: -0.05, fill: '#C98F5D' },
+          ];
+
+      for (const eye of eyes) {
+        targetCtx.save();
+        targetCtx.translate(eye.x, eye.y);
+        targetCtx.rotate(eye.rot);
+        targetCtx.globalAlpha = Math.min(1, amount * 1.15);
+        targetCtx.fillStyle = eye.fill;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -eye.ry * (1 - amount) * 0.45, eye.rx, eye.ry * amount, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (amount > 0.65) {
+          targetCtx.strokeStyle = '#5D3922';
+          targetCtx.lineWidth = 2.2;
+          targetCtx.lineCap = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(-eye.rx * 0.65, 1);
+          targetCtx.quadraticCurveTo(0, 4.2, eye.rx * 0.65, 1);
+          targetCtx.stroke();
+        }
+        targetCtx.restore();
+      }
+      targetCtx.restore();
+    }
+
+    let lastTime = performance.now();
+    function render(now: number) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.001;
+
+      if (!ctx || !octx || loadedCount < 4) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      // Smooth cross-dissolve (snappier for 1s page-turn sub-action, softer for major state changes)
+      const isPageFlip =
+        (prevVisual === 'reading' && visualState === 'turning') ||
+        (prevVisual === 'turning' && visualState === 'reading');
+      const blendSpeed = isPageFlip ? 3.2 : 1.45;
+      if (transitionProgress < 1) {
+        transitionProgress = Math.min(1, transitionProgress + dt * blendSpeed);
+      }
+      const easeT = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
+
+      nightBlend += ((isNight ? 1 : 0) - nightBlend) * Math.min(1, dt * 4.2);
+
+      // Tactile bounce spring
+      pokeVel += (-110 * pokeBounce - 9.5 * pokeVel) * dt;
+      pokeBounce += pokeVel * dt;
+
+      // Blink timing
+      if (blinkPhase === 0 && now >= nextBlinkAt) {
+        blinkPhase = 1;
+      } else if (blinkPhase === 1) {
+        blinkValue = Math.min(1, blinkValue + dt * 14);
+        if (blinkValue >= 1) blinkPhase = 2;
+      } else if (blinkPhase === 2) {
+        blinkValue = Math.max(0, blinkValue - dt * 10);
+        if (blinkValue <= 0) {
+          blinkPhase = 0;
+          nextBlinkAt = now + 2400 + Math.random() * 3200;
+        }
+      }
+
+      // 1. Composite blended frame onto offscreen canvas
+      octx.clearRect(0, 0, W, H);
+      const prevImg = images[prevVisual]!;
+      const currImg = images[visualState]!;
+      if (transitionProgress < 1) {
+        octx.globalAlpha = 1;
+        octx.drawImage(prevImg, 0, 0, W, H);
+        octx.globalAlpha = easeT;
+        octx.drawImage(currImg, 0, 0, W, H);
+        octx.globalAlpha = 1;
+      } else {
+        octx.drawImage(currImg, 0, 0, W, H);
+      }
+      drawClayBlink(octx, visualState, blinkValue * (transitionProgress > 0.7 ? 1 : 0));
+
+      // 2. Sky base
+      ctx.fillStyle = '#BCE0F4';
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. Live2D-style horizontal strip deformation (localized breathing + head sway + island buoyancy)
+      const isSleepNow = visualState === 'sleeping';
+      const breathFreq = isSleepNow ? 1.45 : 1.95;
+      const breathAmp = isSleepNow ? 4.6 : 3.0;
+      const breath = Math.sin(t * breathFreq);
+      const floatY = Math.sin(t * 1.15) * 4.0 + pokeBounce * 26;
+      const headSway = Math.sin(t * 0.92) * (isSleepNow ? 1.1 : 2.7);
+
+      const stripH = 4;
+      for (let y = 0; y < H; y += stripH) {
+        const ny = y / H;
+        let localBreathY = 0;
+        let localScaleX = 1;
+        let localShiftX = 0;
+
+        if (ny > 0.12 && ny < 0.7) {
+          const w = Math.sin(((ny - 0.12) / 0.58) * Math.PI);
+          localBreathY = -breath * breathAmp * w + pokeBounce * 18 * w;
+          localScaleX = 1 + breath * (isSleepNow ? 0.011 : 0.007) * w - pokeBounce * 0.06 * w;
+          const topWeight = Math.max(0, 1 - (ny - 0.12) / 0.44);
+          localShiftX = headSway * topWeight * topWeight;
+        }
+
+        const dstY = y + floatY * (ny > 0.12 ? 1 : 0.35) + localBreathY;
+        const dstW = W * localScaleX;
+        const dstX = (W - dstW) / 2 + localShiftX;
+        ctx.drawImage(off, 0, y, W, stripH + 0.6, dstX, dstY, dstW, stripH + 0.8);
+      }
+
+      // 4. Real liquid pond water refraction + ripples
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, H * 0.695 + floatY, W * 0.315, H * 0.072, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      const waterStartY = Math.floor(H * 0.665);
+      const waterEndY = Math.floor(H * 0.76);
+      for (let wy = waterStartY; wy < waterEndY; wy += 3) {
+        const wave = Math.sin(t * 2.8 + wy * 0.18) * 1.8;
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(off, 0, wy, W, 3, wave, wy + floatY, W, 3.2);
+      }
+      ctx.globalAlpha = 1;
+
+      for (let rIdx = 0; rIdx < 2; rIdx++) {
+        const prog = (t * 0.32 + rIdx * 0.5) % 1;
+        const rx = 58 + prog * 120;
+        const ry = 14 + prog * 29;
+        const alpha = Math.sin(prog * Math.PI) * 0.36;
+        ctx.strokeStyle = `rgba(235, 252, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(W * 0.49, H * 0.695 + floatY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let i = clickRipples.length - 1; i >= 0; i--) {
+        const rp = clickRipples[i];
+        rp.r += dt * 118;
+        rp.alpha *= Math.pow(0.18, dt);
+        if (rp.r > rp.maxR || rp.alpha < 0.02) {
+          clickRipples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(255, 255, 255, ${rp.alpha.toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y + floatY, rp.r, rp.r * 0.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 5a. Volumetric coffee/tea steam
+      if (visualState === 'coffee' && transitionProgress > 0.35) {
+        const steamAlpha = Math.min(1, (transitionProgress - 0.35) / 0.65);
+        ctx.save();
+        for (const p of steamParticles) {
+          const prog = (t * 0.36 + p.offset) % 1;
+          const sx = W * 0.445 + Math.sin(prog * Math.PI * 2.2 + p.offset * 6) * 9 + p.drift * prog;
+          const sy = H * 0.49 + floatY - prog * 58;
+          const alpha = Math.sin(prog * Math.PI) * 0.44 * steamAlpha;
+          const rad = p.size * (0.7 + prog * 0.9);
+          const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, rad);
+          g.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+          g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 5b. Subtle paper-turn sparkle during 1s page flip
+      if (visualState === 'turning') {
+        const prog = (t * 1.1) % 1;
+        const px = W * 0.37 + Math.sin(prog * Math.PI) * 30;
+        const py = H * 0.44 + floatY - prog * 18;
+        const alpha = Math.sin(prog * Math.PI) * 0.58;
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 252, 232, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5c. Floating translucent zZz during book-pillow nap
+      if (visualState === 'sleeping' && transitionProgress > 0.35) {
+        const zAlphaBase = Math.min(1, (transitionProgress - 0.35) / 0.65);
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const z of zzzParticles) {
+          const prog = (t * 0.34 + z.offset) % 1;
+          const zx = W * 0.56 + prog * 48 + Math.sin(prog * Math.PI * 2) * 6;
+          const zy = H * 0.45 + floatY - prog * 82;
+          const alpha = Math.sin(prog * Math.PI) * 0.85 * zAlphaBase;
+          ctx.font = `700 ${Math.round(z.size * (0.75 + prog * 0.35))}px ui-rounded, system-ui, sans-serif`;
+          ctx.fillStyle =
+            nightBlend > 0.5
+              ? `rgba(225, 240, 255, ${alpha.toFixed(3)})`
+              : `rgba(74, 114, 152, ${alpha.toFixed(3)})`;
+          ctx.fillText(z.label, zx, zy);
+        }
+        ctx.restore();
+      }
+
+      // 6. Midnight theme starry pond & crescent moon overlay
+      if (nightBlend > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = `rgba(42, 66, 108, ${(nightBlend * 0.72).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+
+        ctx.save();
+        ctx.globalAlpha = nightBlend * 0.92;
+        const mg = ctx.createRadialGradient(468, 108, 4, 468, 108, 36);
+        mg.addColorStop(0, 'rgba(255, 238, 170, 0.55)');
+        mg.addColorStop(1, 'rgba(255, 238, 170, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(468, 108, 36, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFEFA8';
+        ctx.beginPath();
+        ctx.arc(468, 108, 15, 0.35 * Math.PI, 1.85 * Math.PI);
+        ctx.quadraticCurveTo(462, 108, 475, 121);
+        ctx.fill();
+
+        for (const st of stars) {
+          const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + st.phase));
+          ctx.fillStyle = `rgba(255, 248, 214, ${(tw * nightBlend).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r * (0.85 + 0.3 * tw), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    syncPillTheme();
+
+    if (!prefersReduced) {
+      (Object.keys(ASSET_URLS) as VisualKey[]).forEach((key) => {
+        const im = new Image();
+        im.onload = () => {
+          loadedCount++;
+          if (loadedCount === 4) {
+            canvas.style.opacity = '1';
+            if (fallbackImg) fallbackImg.style.opacity = '0';
+            enterLifeState(isNight ? 'sleeping' : 'reading');
+          }
+        };
+        im.src = ASSET_URLS[key];
+        images[key] = im;
+      });
+      requestAnimationFrame(render);
+    }
+  }
+</script>

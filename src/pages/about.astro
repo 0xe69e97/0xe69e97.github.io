@@ -5,19 +5,19 @@ import { DESK_SHELF } from '../utils/posts';
 ---
 
 <BaseLayout
-  title="关于 · 离殊的书房"
-  description="关于离殊的书房、慢阅读理念、案头书单以及移动设备离线阅读指南。"
+  title="关于 · 卡皮巴拉的池塘"
+  description="关于卡皮巴拉的池塘、慢阅读理念、池畔书单以及移动设备离线阅读指南。"
   activeNav="about"
 >
   <section class="reader-hero-bg relative overflow-hidden py-10 sm:py-14">
     <RainbowArcs class="absolute -top-4 -right-10 sm:right-6 w-[180px] sm:w-[220px] opacity-85" />
     <div class="relative z-10 mx-auto max-w-[820px] px-4 sm:px-6 lg:px-8">
-      <div class="eyebrow-magenta">关于书房 · ABOUT</div>
+      <div class="eyebrow-magenta">关于池塘 · ABOUT</div>
       <h1 class="mt-2.5 text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: var(--text-primary);">
-        你好，欢迎来到离殊的书房
+        你好，欢迎来到卡皮巴拉的池塘
       </h1>
       <p class="mt-3 max-w-2xl text-base leading-relaxed" style="color: var(--text-secondary);">
-        这里是用来沉淀长文翻译、投资复盘、技术实践与长期主义思考的个人数字书斋。
+        这里是用来沉淀长文翻译、AI 实践、投资复盘与长期主义思考的个人数字池塘。愿你像水豚一样情绪稳定，慢下来读完一篇好文章。
       </p>
     </div>
   </section>
@@ -25,7 +25,7 @@ import { DESK_SHELF } from '../utils/posts';
   <main class="mx-auto max-w-[820px] px-4 sm:px-6 lg:px-8 pt-10 space-y-12">
     <!-- Reading Philosophy -->
     <section class="prose-article">
-      <h2>为什么重建这间书房</h2>
+      <h2>为什么建了这片池塘</h2>
       <p>
         信息流时代不缺观点，缺的是能够让思绪静下来、前后呼应的长文容器。相较于算法推荐的碎片内容，我更偏爱纯文本 Markdown、清晰的目录结构、以及不打扰阅读的克制排版。
       </p>
@@ -33,13 +33,13 @@ import { DESK_SHELF } from '../utils/posts';
         <p>「真正好的阅读界面应当在读者进入第三段文字时悄然退场，只留下思想、图表与纸面本身的呼吸感。」</p>
       </blockquote>
       <p>
-        因此，这座基于 <strong>Astro 5</strong> 构建的静态书房从一开始就围绕<strong>桌面端深度阅读</strong>与 <strong>iPhone / iPad 单手长文阅读</strong>打磨：支持晴空、纸白、护眼、午夜四款阅读主题，可自由调节字号、行距与衬线字体，并内置进度记忆、图片点击放大与离线缓存能力。
+        因此，这片基于 <strong>Astro 5</strong> 构建的静态池塘从一开始就围绕<strong>桌面端深度阅读</strong>与 <strong>iPhone / iPad 单手长文阅读</strong>打磨：支持晴空、纸白、护眼、午夜四款阅读主题，可自由调节字号、行距与衬线字体，并内置进度记忆、图片点击放大与离线缓存能力。
       </p>
     </section>
 
     <!-- Desk Shelf -->
     <section id="shelf" class="scroll-mt-24">
-      <div class="eyebrow-magenta mb-4">案头书单 · DESK SHELF</div>
+      <div class="eyebrow-magenta mb-4">池畔书单 · POND SHELF</div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {DESK_SHELF.map((book) => (
           <div class="card-surface p-5 flex flex-col justify-between">
@@ -60,7 +60,7 @@ import { DESK_SHELF } from '../utils/posts';
     >
       <div class="eyebrow-magenta mb-2">移动端阅读体验 · IPHONE &amp; IPAD</div>
       <h2 class="text-lg font-bold" style="color: var(--text-primary);">
-        把「离殊书房」添加到主屏幕，像阅读器一样离线读长文
+        把「卡皮池塘」添加到主屏幕，像阅读器一样离线读长文
       </h2>
       <p class="mt-2.5 text-sm leading-relaxed" style="color: var(--text-secondary);">
         在 Safari 浏览器中点击底部「分享」按钮，选择「添加到主屏幕」，即可全屏无地址栏启动。已阅读过的文章与高清配图会自动缓存在本地，地铁或飞行途中也能流畅翻阅；点击文章右上角 <strong>Aa</strong> 即可唤起 Apple Books 风格的底部阅读外观面板。
@@ -70,7 +70,7 @@ import { DESK_SHELF } from '../utils/posts';
           href="/"
           class="pill-indigo inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold"
         >
-          回到书房首页 →
+          回到池塘首页 →
         </a>
         <a
           href="/rss.xml"

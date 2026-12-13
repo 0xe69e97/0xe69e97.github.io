@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import RainbowArcs from '../components/RainbowArcs.astro';
 import CloudWaves from '../components/CloudWaves.astro';
+import CapybaraPondMascot from '../components/CapybaraPondMascot.astro';
 import {
   getSortedPosts,
   getFeaturedPost,
@@ -36,8 +37,8 @@ const popularPosts = [
 ---
 
 <BaseLayout
-  title="离殊的书房 · 静谧与趣味并存的数字书斋"
-  description="在数字喧嚣里重建一间安静的书房——关于投资思考、技术手记与长期主义阅读的个人空间。"
+  title="卡皮巴拉的池塘 · 情绪稳定的数字池塘"
+  description="在数字喧嚣里留一片松弛安静的池塘——关于 AI 实践、投资思考、技术手记与长期主义阅读的个人空间。"
   activeNav="essays"
   skyHeader={true}
 >
@@ -154,20 +155,9 @@ const popularPosts = [
               style="background: radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(150,210,240,0.2) 70%, transparent 100%);"
             ></div>
 
-            <!-- Circular framed 3D clay cloud reader illustration -->
-            <div
-              class="animate-float-slow relative z-10 h-full w-full overflow-hidden rounded-full border-4 shadow-xl"
-              style="border-color: rgba(255, 255, 255, 0.72); background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(227,240,252,0.75));"
-            >
-              <img
-                src="/images/hero-reader.png"
-                alt="云端阅读小人插画"
-                width="640"
-                height="640"
-                loading="eager"
-                decoding="async"
-                class="h-full w-full object-cover"
-              />
+            <!-- Circular framed live 3D clay Capybara in Pond mascot -->
+            <div class="relative z-10 h-full w-full">
+              <CapybaraPondMascot />
             </div>
           </div>
         </div>
@@ -279,7 +269,7 @@ const popularPosts = [
 
         {posts.length === 0 && (
           <div class="card-surface p-8 text-center text-sm" style="color: var(--text-muted);">
-            书房正在整理首期手记，敬请期待。
+            池塘正在整理首期手记，敬请期待。
           </div>
         )}
 
@@ -378,7 +368,7 @@ const popularPosts = [
           class="card-surface p-5"
         >
           <h2 id="shelf-heading" class="eyebrow-magenta mb-4">
-            案头书单 · DESK SHELF
+            池畔书单 · POND SHELF
           </h2>
           <ul class="space-y-3.5">
             {DESK_SHELF.map((book) => {
