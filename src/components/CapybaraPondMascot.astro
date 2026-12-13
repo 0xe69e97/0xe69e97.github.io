@@ -4,7 +4,8 @@
  * 60fps Live2D-style animated 3D clay Capybara mascot for 「卡皮巴拉的池塘」.
  *
  * 3 natural states:
- *   1. reading  (5.5s: 0-3s calm reading -> 3-4s smooth 1s page-turn sub-action -> 4-5.5s continue reading)
+ *   1. reading  (5.5s: 0-3s calm reading -> 3-4.1s continuous 4-stage forward page-turn:
+ *                reading -> turn1(lift) -> turn2(apex) -> turn3(settle) -> reading -> continue reading)
  *   2. coffee   (5.5s: sipping warm coffee/tea with rising steam while book rests on pond rim)
  *   3. sleeping (6.5s: napping with book as pillow, deeper breathing & floating zZz; auto-locked in Midnight theme)
  */
@@ -79,20 +80,24 @@
 
     const ASSET_URLS = {
       reading: '/images/capybara/reading.webp',
-      turning: '/images/capybara/turning.webp',
+      turn1: '/images/capybara/turn1.webp',
+      turn2: '/images/capybara/turn2.webp',
+      turn3: '/images/capybara/turn3.webp',
       coffee: '/images/capybara/coffee.webp',
       sleeping: '/images/capybara/sleeping.webp',
     } as const;
 
-    type VisualKey = keyof typeof ASSET_URLS;
+    type AssetKey = keyof typeof ASSET_URLS;
     type LifeState = 'reading' | 'coffee' | 'sleeping';
 
+    const TOTAL_ASSETS = Object.keys(ASSET_URLS).length;
     const STATE_ORDER: LifeState[] = ['reading', 'coffee', 'sleeping'];
     const STATE_DURATIONS: Record<LifeState, number> = {
-      reading: 5500, // 0-3s read -> 3-4s page-turn (1s) -> 4-5.5s read
+      reading: 5500, // 0-3s read -> 3-4.08s continuous 4-stage page turn -> 4.08-5.5s read
       coffee: 5500,
       sleeping: 6500,
     };
+    const FLIP_DURATION = 1.08; // seconds for reading -> turn1 -> turn2 -> turn3 -> reading
     const MOOD_TEXT: Record<LifeState, string> = {
       reading: '池塘慢读中…',
       coffee: '捧杯咖啡放空中 ☕',
@@ -102,10 +107,10 @@
       '橘子晃了一下 🍊',
       '池塘水温刚刚好 🫧',
       '情绪稳定，慢点看',
-      '别催，在翻下一页啦',
+      '刚翻到精彩的一页',
     ];
 
-    const images: Partial<Record<VisualKey, HTMLImageElement>> = {};
+    const images: Partial<Record<AssetKey, HTMLImageElement>> = {};
     let loadedCount = 0;
 
     const prefersReduced =
@@ -113,12 +118,15 @@
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let lifeState: LifeState = 'reading';
-    let visualState: VisualKey = 'reading';
-    let prevVisual: VisualKey = 'reading';
-    let transitionProgress = 1;
+    let prevLifeState: LifeState = 'reading';
+    let stateBlend = 1; // 0..1 between major states
+
+    // Continuous 4-stage forward page-turn state (sub-action inside `reading`)
+    let flipActive = false;
+    let flipElapsed = 0;
+
     let stateTimer: number | null = null;
-    let pageTurnStartTimer: number | null = null;
-    let pageTurnEndTimer: number | null = null;
+    let pageTurnTimer: number | null = null;
     let pillHideTimer: number | null = null;
     let pokeCount = 0;
 
@@ -158,6 +166,11 @@
     off.height = H;
     const octx = off.getContext('2d');
 
+    function smoothstep(u: number) {
+      const c = Math.max(0, Math.min(1, u));
+      return c * c * (3 - 2 * c);
+    }
+
     function showMoodPill(text: string, autoHideMs = 2200) {
       if (!moodPill) return;
       moodPill.textContent = text;
@@ -174,49 +187,40 @@
       moodPill.style.color = isNight ? '#E8EEF5' : '#24354A';
     }
 
-    function switchVisual(next: VisualKey, withRipple = true) {
-      if (next === visualState) return;
-      prevVisual = visualState;
-      visualState = next;
-      transitionProgress = 0;
-      if (withRipple) {
+    function clearTimers() {
+      if (stateTimer !== null) window.clearTimeout(stateTimer);
+      if (pageTurnTimer !== null) window.clearTimeout(pageTurnTimer);
+      stateTimer = null;
+      pageTurnTimer = null;
+    }
+
+    function enterLifeState(next: LifeState, fromUser = false) {
+      clearTimers();
+      flipActive = false;
+      flipElapsed = 0;
+
+      if (next !== lifeState) {
+        prevLifeState = lifeState;
+        lifeState = next;
+        stateBlend = 0;
         pokeVel = 0.048;
         clickRipples.push({ x: W * 0.5, y: H * 0.695, r: 44, maxR: 185, alpha: 0.5 });
       }
       if (fallbackImg && prefersReduced) {
         fallbackImg.src = ASSET_URLS[next];
       }
-    }
-
-    function clearTimers() {
-      if (stateTimer !== null) window.clearTimeout(stateTimer);
-      if (pageTurnStartTimer !== null) window.clearTimeout(pageTurnStartTimer);
-      if (pageTurnEndTimer !== null) window.clearTimeout(pageTurnEndTimer);
-      stateTimer = null;
-      pageTurnStartTimer = null;
-      pageTurnEndTimer = null;
-    }
-
-    function enterLifeState(next: LifeState, fromUser = false) {
-      clearTimers();
-      lifeState = next;
-      switchVisual(next, true);
       if (moodPill && !fromUser) {
         moodPill.textContent = MOOD_TEXT[next];
       }
 
       if (prefersReduced) return;
 
-      // In reading state: read for 3s -> turn page for 1s -> continue reading until 5.5s
+      // In reading state: read 3s -> continuous 4-stage forward page turn (~1.08s) -> read to 5.5s
       if (next === 'reading') {
-        pageTurnStartTimer = window.setTimeout(() => {
+        pageTurnTimer = window.setTimeout(() => {
           if (lifeState === 'reading') {
-            switchVisual('turning', false);
-            pageTurnEndTimer = window.setTimeout(() => {
-              if (lifeState === 'reading') {
-                switchVisual('reading', false);
-              }
-            }, 1000);
+            flipActive = true;
+            flipElapsed = 0;
           }
         }, 3000);
       }
@@ -289,20 +293,13 @@
       });
     }
 
-    function drawClayBlink(targetCtx: CanvasRenderingContext2D, state: VisualKey, amount: number) {
-      if (amount <= 0.02 || (state !== 'reading' && state !== 'turning')) return;
+    function drawClayBlink(targetCtx: CanvasRenderingContext2D, amount: number) {
+      if (amount <= 0.02 || lifeState !== 'reading' || flipActive) return;
       targetCtx.save();
-      const isTurn = state === 'turning';
-      const eyes = isTurn
-        ? [
-            { x: 242, y: 204, rx: 10.5, ry: 7.5, rot: 0.12, fill: '#D8A276' },
-            { x: 317, y: 211, rx: 12.5, ry: 8.5, rot: -0.05, fill: '#C88D5B' },
-          ]
-        : [
-            { x: 248, y: 199, rx: 10.5, ry: 7.2, rot: 0.08, fill: '#DCA67B' },
-            { x: 325, y: 201, rx: 12.5, ry: 8.2, rot: -0.05, fill: '#C98F5D' },
-          ];
-
+      const eyes = [
+        { x: 248, y: 199, rx: 10.5, ry: 7.2, rot: 0.08, fill: '#DCA67B' },
+        { x: 325, y: 201, rx: 12.5, ry: 8.2, rot: -0.05, fill: '#C98F5D' },
+      ];
       for (const eye of eyes) {
         targetCtx.save();
         targetCtx.translate(eye.x, eye.y);
@@ -326,26 +323,64 @@
       targetCtx.restore();
     }
 
+    // Draw continuous 4-stage forward page-turn sequence: reading -> turn1 -> turn2 -> turn3 -> reading
+    function drawContinuousPageTurn(targetCtx: CanvasRenderingContext2D, p: number) {
+      let fromKey: AssetKey = 'reading';
+      let toKey: AssetKey = 'turn1';
+      let u = 0;
+
+      if (p < 0.24) {
+        fromKey = 'reading';
+        toKey = 'turn1';
+        u = smoothstep(p / 0.24);
+      } else if (p < 0.52) {
+        fromKey = 'turn1';
+        toKey = 'turn2';
+        u = smoothstep((p - 0.24) / 0.28);
+      } else if (p < 0.80) {
+        fromKey = 'turn2';
+        toKey = 'turn3';
+        u = smoothstep((p - 0.52) / 0.28);
+      } else {
+        fromKey = 'turn3';
+        toKey = 'reading';
+        u = smoothstep((p - 0.80) / 0.20);
+      }
+
+      targetCtx.globalAlpha = 1;
+      targetCtx.drawImage(images[fromKey]!, 0, 0, W, H);
+      targetCtx.globalAlpha = u;
+      targetCtx.drawImage(images[toKey]!, 0, 0, W, H);
+      targetCtx.globalAlpha = 1;
+    }
+
     let lastTime = performance.now();
     function render(now: number) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const t = now * 0.001;
 
-      if (!ctx || !octx || loadedCount < 4) {
+      if (!ctx || !octx || loadedCount < TOTAL_ASSETS) {
         requestAnimationFrame(render);
         return;
       }
 
-      // Smooth cross-dissolve (snappier for 1s page-turn sub-action, softer for major state changes)
-      const isPageFlip =
-        (prevVisual === 'reading' && visualState === 'turning') ||
-        (prevVisual === 'turning' && visualState === 'reading');
-      const blendSpeed = isPageFlip ? 3.2 : 1.45;
-      if (transitionProgress < 1) {
-        transitionProgress = Math.min(1, transitionProgress + dt * blendSpeed);
+      if (stateBlend < 1) {
+        stateBlend = Math.min(1, stateBlend + dt * 1.45);
       }
-      const easeT = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
+      const easeState = smoothstep(stateBlend);
+
+      // Advance continuous 4-stage page turn
+      let flipProgress = 0;
+      if (flipActive) {
+        flipElapsed += dt;
+        if (flipElapsed >= FLIP_DURATION) {
+          flipActive = false;
+          flipElapsed = 0;
+        } else {
+          flipProgress = flipElapsed / FLIP_DURATION;
+        }
+      }
 
       nightBlend += ((isNight ? 1 : 0) - nightBlend) * Math.min(1, dt * 4.2);
 
@@ -367,32 +402,35 @@
         }
       }
 
-      // 1. Composite blended frame onto offscreen canvas
+      // 1. Composite active frame onto offscreen canvas
       octx.clearRect(0, 0, W, H);
-      const prevImg = images[prevVisual]!;
-      const currImg = images[visualState]!;
-      if (transitionProgress < 1) {
+      if (flipActive && lifeState === 'reading' && stateBlend >= 0.99) {
+        drawContinuousPageTurn(octx, flipProgress);
+      } else if (stateBlend < 1) {
         octx.globalAlpha = 1;
-        octx.drawImage(prevImg, 0, 0, W, H);
-        octx.globalAlpha = easeT;
-        octx.drawImage(currImg, 0, 0, W, H);
+        octx.drawImage(images[prevLifeState]!, 0, 0, W, H);
+        octx.globalAlpha = easeState;
+        octx.drawImage(images[lifeState]!, 0, 0, W, H);
         octx.globalAlpha = 1;
       } else {
-        octx.drawImage(currImg, 0, 0, W, H);
+        octx.drawImage(images[lifeState]!, 0, 0, W, H);
       }
-      drawClayBlink(octx, visualState, blinkValue * (transitionProgress > 0.7 ? 1 : 0));
+      drawClayBlink(octx, blinkValue * (stateBlend > 0.75 ? 1 : 0));
 
       // 2. Sky base
       ctx.fillStyle = '#BCE0F4';
       ctx.fillRect(0, 0, W, H);
 
-      // 3. Live2D-style horizontal strip deformation (localized breathing + head sway + island buoyancy)
-      const isSleepNow = visualState === 'sleeping';
+      // 3. Live2D-style horizontal strip deformation (localized breathing + gentle flip nod + island buoyancy)
+      const isSleepNow = lifeState === 'sleeping';
       const breathFreq = isSleepNow ? 1.45 : 1.95;
       const breathAmp = isSleepNow ? 4.6 : 3.0;
       const breath = Math.sin(t * breathFreq);
       const floatY = Math.sin(t * 1.15) * 4.0 + pokeBounce * 26;
-      const headSway = Math.sin(t * 0.92) * (isSleepNow ? 1.1 : 2.7);
+      const flipNod = flipActive ? Math.sin(flipProgress * Math.PI) * 2.4 : 0;
+      const headSway =
+        Math.sin(t * 0.92) * (isSleepNow ? 1.1 : 2.7) +
+        (flipActive ? Math.sin(flipProgress * Math.PI * 2) * 1.8 : 0);
 
       const stripH = 4;
       for (let y = 0; y < H; y += stripH) {
@@ -403,7 +441,7 @@
 
         if (ny > 0.12 && ny < 0.7) {
           const w = Math.sin(((ny - 0.12) / 0.58) * Math.PI);
-          localBreathY = -breath * breathAmp * w + pokeBounce * 18 * w;
+          localBreathY = -breath * breathAmp * w + pokeBounce * 18 * w + flipNod * w;
           localScaleX = 1 + breath * (isSleepNow ? 0.011 : 0.007) * w - pokeBounce * 0.06 * w;
           const topWeight = Math.max(0, 1 - (ny - 0.12) / 0.44);
           localShiftX = headSway * topWeight * topWeight;
@@ -459,8 +497,8 @@
       ctx.restore();
 
       // 5a. Volumetric coffee/tea steam
-      if (visualState === 'coffee' && transitionProgress > 0.35) {
-        const steamAlpha = Math.min(1, (transitionProgress - 0.35) / 0.65);
+      if (lifeState === 'coffee' && stateBlend > 0.35) {
+        const steamAlpha = Math.min(1, (stateBlend - 0.35) / 0.65);
         ctx.save();
         for (const p of steamParticles) {
           const prog = (t * 0.36 + p.offset) % 1;
@@ -479,23 +517,25 @@
         ctx.restore();
       }
 
-      // 5b. Subtle paper-turn sparkle during 1s page flip
-      if (visualState === 'turning') {
-        const prog = (t * 1.1) % 1;
-        const px = W * 0.37 + Math.sin(prog * Math.PI) * 30;
-        const py = H * 0.44 + floatY - prog * 18;
-        const alpha = Math.sin(prog * Math.PI) * 0.58;
+      // 5b. Subtle paper-arc shimmer gliding left->right synced to the 4-stage page turn
+      if (flipActive) {
+        const px = W * (0.33 + flipProgress * 0.19);
+        const py = H * (0.47 - Math.sin(flipProgress * Math.PI) * 0.045) + floatY;
+        const alpha = Math.sin(flipProgress * Math.PI) * 0.42;
         ctx.save();
-        ctx.fillStyle = `rgba(255, 252, 232, ${alpha.toFixed(3)})`;
+        const sg = ctx.createRadialGradient(px, py, 1, px, py, 18);
+        sg.addColorStop(0, `rgba(255, 252, 236, ${alpha.toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(255, 252, 236, 0)');
+        ctx.fillStyle = sg;
         ctx.beginPath();
-        ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+        ctx.arc(px, py, 18, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
       // 5c. Floating translucent zZz during book-pillow nap
-      if (visualState === 'sleeping' && transitionProgress > 0.35) {
-        const zAlphaBase = Math.min(1, (transitionProgress - 0.35) / 0.65);
+      if (lifeState === 'sleeping' && stateBlend > 0.35) {
+        const zAlphaBase = Math.min(1, (stateBlend - 0.35) / 0.65);
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -554,11 +594,11 @@
     syncPillTheme();
 
     if (!prefersReduced) {
-      (Object.keys(ASSET_URLS) as VisualKey[]).forEach((key) => {
+      (Object.keys(ASSET_URLS) as AssetKey[]).forEach((key) => {
         const im = new Image();
         im.onload = () => {
           loadedCount++;
-          if (loadedCount === 4) {
+          if (loadedCount === TOTAL_ASSETS) {
             canvas.style.opacity = '1';
             if (fallbackImg) fallbackImg.style.opacity = '0';
             enterLifeState(isNight ? 'sleeping' : 'reading');
