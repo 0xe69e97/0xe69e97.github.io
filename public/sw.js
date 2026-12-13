@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'lishu-study-v1';
+const CACHE_VERSION = 'lishu-study-v2';
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 

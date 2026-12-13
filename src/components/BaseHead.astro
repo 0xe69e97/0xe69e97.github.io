@@ -101,6 +101,75 @@ const ogImageURL = new URL(image, Astro.site);
   })();
 </script>
 
+<!-- Prevent iOS Safari / Standalone PWA Double-Tap Zoom on Non-Interactive Areas -->
+<script is:inline>
+  (function () {
+    var lastTouchEnd = 0;
+    var lastTouchX = 0;
+    var lastTouchY = 0;
+    var startX = 0;
+    var startY = 0;
+    var moved = false;
+
+    document.addEventListener(
+      'touchstart',
+      function (e) {
+        if (e.touches.length > 1) {
+          moved = true;
+          return;
+        }
+        var t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        moved = false;
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'touchmove',
+      function (e) {
+        if (moved || !e.touches.length) return;
+        var t = e.touches[0];
+        if (Math.hypot(t.clientX - startX, t.clientY - startY) > 10) {
+          moved = true;
+        }
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'touchend',
+      function (e) {
+        if (moved || e.touches.length > 0) return;
+        var target = e.target;
+        var el = target && target.nodeType === 1 ? target : target && target.parentElement;
+        if (
+          el &&
+          el.closest &&
+          el.closest(
+            'a, button, input, select, textarea, label, summary, [role="button"], #image-lightbox, .prose-article img'
+          )
+        ) {
+          lastTouchEnd = 0;
+          return;
+        }
+        var now = Date.now();
+        var t = e.changedTouches && e.changedTouches[0];
+        var x = t ? t.clientX : 0;
+        var y = t ? t.clientY : 0;
+        if (now - lastTouchEnd <= 320 && Math.hypot(x - lastTouchX, y - lastTouchY) <= 45) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+        lastTouchX = x;
+        lastTouchY = y;
+      },
+      { passive: false }
+    );
+  })();
+</script>
+
 <!-- Service Worker Registration for PWA Offline Reading -->
 <script is:inline>
   if ('serviceWorker' in navigator) {
