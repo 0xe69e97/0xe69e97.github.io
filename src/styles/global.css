@@ -238,70 +238,72 @@ body {
   color: #ffffff;
 }
 
-/* Eyebrow section headers (Whimsical Playground signature) */
-.eyebrow-magenta {
-  color: var(--accent-magenta);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.4;
-}
+@layer components {
+  /* Eyebrow section headers (Whimsical Playground signature) */
+  .eyebrow-magenta {
+    color: var(--accent-magenta);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
 
-/* Sky hero gradient */
-.hero-sky-bg {
-  background: linear-gradient(180deg, var(--sky-from) 0%, var(--sky-mid) 52%, var(--sky-to) 100%);
-}
+  /* Sky hero gradient */
+  .hero-sky-bg {
+    background: linear-gradient(180deg, var(--sky-from) 0%, var(--sky-mid) 52%, var(--sky-to) 100%);
+  }
 
-.reader-hero-bg {
-  background: linear-gradient(180deg, var(--reader-hero-from) 0%, var(--reader-hero-mid) 55%, var(--reader-hero-to) 100%);
-}
+  .reader-hero-bg {
+    background: linear-gradient(180deg, var(--reader-hero-from) 0%, var(--reader-hero-mid) 55%, var(--reader-hero-to) 100%);
+  }
 
-/* Interactive pills & buttons */
-.pill-ice {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 9999px;
-  background-color: var(--bg-ice);
-  color: var(--text-ice);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  transition: background-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
-}
+  /* Interactive pills & buttons */
+  .pill-ice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--bg-ice);
+    color: var(--text-ice);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
+  }
 
-.pill-ice:hover {
-  background-color: var(--bg-ice-hover);
-}
+  .pill-ice:hover {
+    background-color: var(--bg-ice-hover);
+  }
 
-.pill-ice[data-active="true"],
-.pill-indigo {
-  background-color: var(--accent-indigo);
-  color: #ffffff;
-  box-shadow: var(--shadow-indigo);
-}
+  .pill-ice[data-active="true"],
+  .pill-indigo {
+    background-color: var(--accent-indigo);
+    color: #ffffff;
+    box-shadow: var(--shadow-indigo);
+  }
 
-.pill-indigo:hover {
-  background-color: var(--accent-indigo-hover);
-  transform: translateY(-1px);
-}
+  .pill-indigo:hover {
+    background-color: var(--accent-indigo-hover);
+    transform: translateY(-1px);
+  }
 
-.pill-indigo:active {
-  transform: translateY(0) scale(0.98);
-}
+  .pill-indigo:active {
+    transform: translateY(0) scale(0.98);
+  }
 
-.card-surface {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-}
+  .card-surface {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+  }
 
-.card-elevated {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--shadow-soft);
+  .card-elevated {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: var(--shadow-soft);
+  }
 }
 
 /* Rainbow arcs subtle glow in dark theme */
