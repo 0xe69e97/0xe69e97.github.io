@@ -5,7 +5,7 @@ description: "当 AI 将内容与服务生产成本压低 90%，市场定价却�
 date: 2026-12-13
 category: "AI 与工程"
 tags: ["AI", "AI 变现", "AI Agent", "操作手册", "译文"]
-featured: true
+featured: false
 coverImage: "/images/posts/10-ways-to-make-money-with-ai/00-cover.png"
 readingTime: "23 分钟阅读"
 wordCount: 9442
